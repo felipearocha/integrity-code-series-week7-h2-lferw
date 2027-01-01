@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- Surrogate training dropped the 52 of 2,000 LHS runs that fracture at the first cycle (life 0 yr) as if they were errors. They are now kept. Held-out set 381 -> 392 runs, R^2 0.993 -> 0.994, MAE 19.0 -> 15.0 yr. Parity and iso-risk figures regenerated; the parity axis now shows predictions below zero.
 - LHS censoring: the sweep stopped at 100,000 cycles (274 yr), below the 279 yr default case, so 723 of 2,000 runs (154 of the 390 held-out runs) sat at the cap and Spearman rho and the surrogate were fitted to the capped value. The cap is now 1,000,000 cycles (2,740 yr): 43 runs (2.2%) censored. Censored runs are flagged and left out of the surrogate. Spearman rho: p_H2 -0.832 -> -0.855, pit depth -0.431 -> -0.460, K_IC +0.117 -> +0.109, c/a +0.026 -> +0.025, D_L +0.001 -> +0.004. Surrogate R^2 0.997 -> 0.993, MAE 3.5 -> 19.0 yr (lives now span 0 to 2,740 yr). Tornado, parity and iso-risk figures regenerated.
 - Sign of the stress-drift term in the diffusion PDE: hydrogen now moves toward tension. With a linear test field C(w/2)/C0 goes 0.3775 -> 0.6225. No effect at the default Lame field, where sigma_h is uniform.
 - `f_seam` was sampled and never used. It now scales pit depth in the Monte Carlo and is removed from the LHS sweep, which samples pit depth directly (6 -> 5 parameters).
@@ -18,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - All figures regenerated at the documented sample counts. The published Monte Carlo figure was a 200-sample run: P50 112 -> 189 yr, fraction below 10 yr 15% -> 0.8%.
 
 ### Changed
+- Limitations now state: aspect ratio has no effect below c/a 5.6; hydrogen at the tip comes from the uncracked wall (82,545 instead of 101,801 cycles if the tip sees C0); 299 of 2,000 LHS runs exceed SMYS
+- The a_th criterion is described as the threshold crack depth, not the El Haddad intrinsic size
 - `F` and `H_f` are tagged `[ASSUMED]`: the cited B31.12 table could not be verified
 - Oriani attribution removed: the model has no trapping
 - News items that could not be verified removed from the README

@@ -20,8 +20,9 @@ Phase 3: Pit-to-crack transition criterion
     K_th(C_H) = K_th_air * exp(-lambda_th * C_H / C_ref)
     with floor at K_th_min
 
-Alternative transition (El Haddad):
-    Transition when pit depth a >= a_th (intrinsic defect size)
+Alternative transition (threshold crack depth, El Haddad length form with the
+applied stress range in place of the fatigue limit):
+    Transition when pit depth a >= a_th
     a_th = (1/pi) * (K_th / (F * dsigma))^2
     where F is geometry factor
 
@@ -156,7 +157,8 @@ def el_haddad_threshold_depth(
     F_geom: float = 1.12,
 ) -> float:
     """
-    El Haddad intrinsic defect size for short crack regime.
+    Threshold crack depth at the applied stress range. Same form as the
+    El Haddad intrinsic length, which uses the fatigue limit instead.
 
     a_th = (1/pi) * (K_th / (F * sigma))^2
 
@@ -191,7 +193,7 @@ def evaluate_pit_state(
 
     Checks two criteria:
     1. Murakami dK_pit >= K_th(C_H)  [stress intensity range criterion]
-    2. a_pit >= a_th (El Haddad)     [intrinsic defect size criterion]
+    2. a_pit >= a_th                 [threshold crack depth criterion]
 
     Parameters
     ----------
@@ -224,7 +226,7 @@ def evaluate_pit_state(
     # Hydrogen-degraded threshold (at ERW seam)
     K_th_H = degraded_threshold(mat.K_th_air_seam_MPa_sqrtm, C_H_at_pit, he)
 
-    # El Haddad depth
+    # Threshold crack depth
     a_th = el_haddad_threshold_depth(K_th_H, dsigma)
 
     # Transition criteria

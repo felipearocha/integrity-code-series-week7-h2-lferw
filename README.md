@@ -4,7 +4,7 @@
 [![CI](https://github.com/felipearocha/integrity-code-series-week7-h2-lferw/actions/workflows/ci.yml/badge.svg)](https://github.com/felipearocha/integrity-code-series-week7-h2-lferw/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Tests: 192 passing](https://img.shields.io/badge/tests-192%20passing-brightgreen.svg)](tests)
+[![Tests: 193 passing](https://img.shields.io/badge/tests-193%20passing-brightgreen.svg)](tests)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20172481.svg)](https://doi.org/10.5281/zenodo.20172481)
 
 ---
@@ -26,7 +26,7 @@ From `python run_all.py`, with the default [ASSUMED] parameters. These are model
 | Default case, 0.82 mm pit, 7 MPa | Fracture at 101,801 cycles (279 years) |
 | Monte Carlo, 10,000 samples | P5 = 47 yr, P50 = 189 yr, P95 = 431 yr |
 | Fraction of samples below 10 yr | 0.8% |
-| Surrogate on held-out LHS runs that fail before the cap | R² = 0.993, MAE = 19.0 yr |
+| Surrogate on held-out LHS runs that fail before the cap | R² = 0.994, MAE = 15.0 yr |
 
 | LHS parameter (2,000 samples) | Spearman rho |
 |-------------------------------|--------------|
@@ -36,7 +36,7 @@ From `python run_all.py`, with the default [ASSUMED] parameters. These are model
 | Aspect ratio c/a | +0.02 |
 | Diffusivity D_L | 0.00 |
 
-The LHS sweep runs to 1,000,000 cycles (2,740 years). 43 of the 2,000 runs (2.2%) reach that cap without failing. They tie at the cap in the Spearman ranks, above every failure, and are left out of the surrogate.
+The LHS sweep runs to 1,000,000 cycles (2,740 years). 43 of the 2,000 runs (2.2%) reach that cap without failing. They tie at the cap in the Spearman ranks, above every failure, and are left out of the surrogate. Another 52 runs (2.6%) fracture at the first cycle (life 0); the surrogate is trained and tested with them. On the held-out ones it predicts between -16 and +0.2 years. The sign alone does not identify them: 3 held-out runs with a positive life are also predicted at or below zero.
 
 Pressure dominates through the stress. Diffusivity has no influence: the wall reaches its steady hydrogen profile within days, while crack growth takes decades.
 
@@ -84,7 +84,7 @@ $a_{\text{pit}}$ is pit depth in m, $t$ service years, $f_{\text{seam}}$ the sea
 K_{th}(C_H) = \max\left[K_{th,\text{air}}\,\exp\left(-\lambda_{th}\,\frac{C_H}{C_{\text{ref}}}\right),\; K_{th,\min}\right]
 ```
 
-$\Delta\sigma$ is the cyclic hoop stress range in MPa, $a$ pit depth, $c$ half-length, $C_H$ the hydrogen concentration at the tip. The pit becomes a crack when $\Delta K_{\text{pit}} \ge K_{th}$ or when $a$ reaches the El Haddad size:
+$\Delta\sigma$ is the cyclic hoop stress range in MPa, $a$ pit depth, $c$ half-length, $C_H$ the hydrogen concentration at the tip. The pit becomes a crack when $\Delta K_{\text{pit}} \ge K_{th}$ or when $a$ reaches the threshold crack depth (the El Haddad length form, with the applied range $\Delta\sigma$ where El Haddad et al. 1979 use the fatigue limit):
 
 ```math
 a_{th} = \frac{1}{\pi}\left(\frac{K_{th}}{F\,\Delta\sigma}\right)^{2}, \qquad F = 1.12
@@ -132,7 +132,7 @@ integrity-code-series-week7-h2-lferw/
         cybersecurity.py             # STRIDE, audit chain, sensor integrity
         visualization.py             # All plots + animated GIF
     tests/
-        test_suite.py                # 192 tests
+        test_suite.py                # 193 tests
     docs/
         equations.html               # Rendered (MathJax) governing equations
     assets/                          # Generated visuals
@@ -172,7 +172,9 @@ All parameters flagged [ASSUMED] in config.py. Critical ones:
 
 - **The stress-drift term is zero here.** For the Lamé field $\sigma_r + \sigma_\theta$ is constant through the wall, so $\sigma_h$ is uniform. The term is implemented and tested, but crack-tip stress is not modelled, so stress does not concentrate hydrogen in this package.
 - **No trapping.** Only lattice diffusion is solved. `E_trap_kJmol` is a stored value that no equation uses.
-- **Aspect ratio has little effect.** The stress intensity in the growth stage does not depend on $c/a$; it only enters the pit-to-crack check.
+- **Aspect ratio has no effect.** The growth-stage stress intensity does not depend on $c/a$. In the pit-to-crack check the Murakami criterion can only be met before the threshold-depth criterion when $c/a > (2/\pi)(1.12/0.65)^4 \approx 5.6$, above the sampled values, so the +0.02 Spearman rho is sampling noise.
+- **Hydrogen at the tip is read from the uncracked wall.** The flaw is taken on the inner (hydrogen) side and the concentration at depth $a$ comes from the sound-wall profile, which falls toward the outer surface. A crack open to the gas would see about $C_0$ at its tip: the default case then fractures at 82,545 cycles (226 years) instead of 101,801 (279 years), so the reported life is on the long side. An external pit, which the external-corrosion comment on `k_pit_m` in `config.py` suggests, is not what this geometry computes.
+- **The sweep goes above yield.** Barlow hoop stress exceeds SMYS above 8.95 MPa; 299 of the 2,000 LHS runs sit there, outside the range of linear-elastic fracture mechanics.
 - **The default case runs above the MAOP.** 7 MPa is 78% of SMYS and 2.9 times the placeholder MAOP of 2.42 MPa. It is a stress case, not a proposed operating point.
 - **Pits do not grow in hydrogen service.** Pit depth is fixed at conversion; only a crack grows.
 - **Plastic collapse does not end the life calculation.** Life stops at $K_{\max} \ge K_{IC}$ or at 90% wall. The FAD trajectory of the default case leaves the envelope much earlier, at about 60,000 cycles (164 years), so the 279-year figure is a fracture life, not a safe life.
@@ -199,7 +201,7 @@ integrity. See `src/cybersecurity.py`.
 Every parameter in `config.py` is either a published standard or physical-constant value, or explicitly flagged `[ASSUMED]`. The tags follow three tiers:
 
 - **T1 (standard, handbook, measured):** physical constants (Faraday, gas constant), API 5L X52 specification values (SMYS 358 MPa, SMTS 455 MPa), and the partial molar volume of H in Fe (literature consensus).
-- **T2 (established closed-form derivations):** the Lamé thick-cylinder stress field, Barlow hoop stress, the Murakami √area surface-defect SIF, the El Haddad short-crack size, the simplified Newman-Raju surface-crack SIF, the Paris-law form, and the API 579-1/ASME FFS-1 Level 2 FAD curve as quoted in Bourga et al. 2016 (PVP2016-63876).
+- **T2 (established closed-form derivations):** the Lamé thick-cylinder stress field, Barlow hoop stress, the Murakami √area surface-defect SIF, the threshold crack depth in the El Haddad form, the simplified Newman-Raju surface-crack SIF, the Paris-law form, and the API 579-1/ASME FFS-1 Level 2 FAD curve as quoted in Bourga et al. 2016 (PVP2016-63876).
 - **T3 (`[ASSUMED]` phenomenological fits requiring calibration):** the Sievert's constant S, lattice diffusivity D_L, the hydrogen-degradation exponents (lambda_K, lambda_th), the HA-FCG enhancement parameters (alpha_H, beta_H), the ERW-seam toughness and threshold values, the pit-growth constants (k_pit, n_pit, f_seam), and the MAOP factors F and H_f.
 
 T3 values are marked `[ASSUMED]` at the point of use and must be measured in pressurized hydrogen before any engineering application.
