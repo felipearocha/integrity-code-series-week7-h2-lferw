@@ -119,7 +119,7 @@
     <li><a href="#diffusion">Hydrogen Diffusion (Fick with a stress-drift term)</a></li>
     <li><a href="#stress">Wall Stress Field (Lame) &amp; Sievert Boundary Condition</a></li>
     <li><a href="#pit">Pit Growth &amp; Murakami SIF</a></li>
-    <li><a href="#transition">Pit-to-Crack Transition (El Haddad + degraded threshold)</a></li>
+    <li><a href="#transition">Pit-to-Crack Transition (threshold depth + degraded threshold)</a></li>
     <li><a href="#facg">Hydrogen-Assisted Fatigue Crack Growth (modified Paris)</a></li>
     <li><a href="#failure">Failure Criterion (hydrogen-degraded toughness)</a></li>
     <li><a href="#maop">MAOP in the ASME B31.12 form</a></li>
@@ -217,14 +217,14 @@ $$
 <p>Code: <span class="code-ref">src/pit_to_crack.py → degraded_threshold</span>.</p>
 </div>
 
-<h3>4.2 El Haddad intrinsic defect size</h3>
+<h3>4.2 Threshold crack depth (El Haddad form)</h3>
 <div class="eq-card">
 $$
 a_{th} \;=\; \frac{1}{\pi}\left(\frac{K_{th}}{F\,\Delta\sigma}\right)^{2},
 \qquad F = 1.12
 $$
-Transition to a propagating crack is declared when either $\Delta K_{\text{pit}} \ge K_{th}(C_H)$ (stress-intensity criterion) or $a_{\text{pit}} \ge a_{th}$ (El Haddad short-crack criterion) is first met.
-<p class="src">SOURCE: El Haddad short-crack intrinsic defect size [SOURCE]; geometry factor $F=1.12$ for a semi-elliptical surface crack.</p>
+Transition to a propagating crack is declared when either $\Delta K_{\text{pit}} \ge K_{th}(C_H)$ (stress-intensity criterion) or $a_{\text{pit}} \ge a_{th}$ (threshold-depth criterion) is first met.
+<p class="src">SOURCE: length form of El Haddad, Topper and Smith (1979), here with the applied range $\Delta\sigma$ in place of the fatigue limit; geometry factor $F=1.12$ for a semi-elliptical surface crack.</p>
 <p>Code: <span class="code-ref">src/pit_to_crack.py → el_haddad_threshold_depth, evaluate_pit_state</span>.</p>
 </div>
 

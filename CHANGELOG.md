@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - All figures regenerated at the documented sample counts. The published Monte Carlo figure was a 200-sample run: P50 112 -> 189 yr, fraction below 10 yr 15% -> 0.8%.
 
 ### Changed
+- Limitations now state: aspect ratio has no effect below c/a 5.6; hydrogen at the tip comes from the uncracked wall (82,545 instead of 101,801 cycles if the tip sees C0); 299 of 2,000 LHS runs exceed SMYS
+- The a_th criterion is described as the threshold crack depth, not the El Haddad intrinsic size
 - `F` and `H_f` are tagged `[ASSUMED]`: the cited B31.12 table could not be verified
 - Oriani attribution removed: the model has no trapping
 - News items that could not be verified removed from the README
