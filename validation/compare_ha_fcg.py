@@ -72,7 +72,8 @@ def main():
               f" | {r.min():.2f} | {np.median(r):.2f} | {r.max():.2f} | "
               f"{np.median(ratios(crack, p, f, cfg)):.2f} |")
 
-    r_air = [3e-12 * k ** 3 / pub.nist_air(k) for k in points]
+    r_air = [cfg["mat"].C_paris_air * k ** cfg["mat"].m_paris_air / pub.nist_air(k)
+             for k in points]
     print("air, model Paris / NIST Vintage air:", [round(v, 2) for v in r_air])
     factor = [pub.design_low(10, p_base, R) for R in (0.1, 0.7)]
     print(f"design curve low-dK, R=0.7 / R=0.1: {factor[1] / factor[0]:.2f} "

@@ -56,7 +56,7 @@ The crack growth law (term 4 below) was compared with published gaseous-hydrogen
 
 Ratio of package $da/dN$ to published $da/dN$ (above 1: the package grows the crack faster). $C_H$ is the package's Sieverts value at the test pressure. Range 5 to 20 MPa√m.
 
-| Published relation | H2, MPa | ΔK 5 | ΔK 8 | ΔK 10 | ΔK 15 | ΔK 20 | Median, 5 to 20 |
+| Published relation | H2, MPa | ΔK 5 | ΔK 8 | ΔK 10 | ΔK 15 | ΔK 20 | Median, 5 to 20 (log-spaced) |
 |---|---|---|---|---|---|---|---|
 | NIST X52 Vintage fit | 5.51 | 4.78 | 3.07 | 1.92 | 0.51 | 0.23 | 1.92 |
 | NIST X52 New fit | 5.51 | 3.48 | 1.31 | 0.69 | 0.23 | 0.14 | 0.69 |
@@ -80,9 +80,9 @@ Default case with only the crack growth law replaced (ΔK runs from 8.0 to 28.6 
 
 So the package life is 4 times the life from the published upper bound. Against the fit to vintage X52 it is shorter, because the over-prediction at low ΔK, where most cycles are spent, outweighs the under-prediction later. Do not read that as agreement.
 
-**Sources.** Amaro, White, Looney, Drexler, Slifka (2018), *J. Pressure Vessel Technol.* 140(2), 021403, [10.1115/1.4038824](https://doi.org/10.1115/1.4038824), Table 2 and Eqs. 5, 6, 10-12 ([NIST copy](https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=919464)). San Marchi, Ronevich, Bortot, Ortolani, Xu, Rana (2024), PVP2024-122529, Table 2 ([OSTI](https://www.osti.gov/servlets/purl/2587558)); it documents the technical basis of ASME B31.12 Code Case 220, and the constants here come from the paper, not from the code text. Constants, units and limits: [`validation/published_data.py`](validation/published_data.py).
+**Sources.** Amaro, White, Looney, Drexler, Slifka (2018), *J. Pressure Vessel Technol.* 140, 021403, [10.1115/1.4038824](https://doi.org/10.1115/1.4038824), Table 2 and Eqs. 5, 6, 10-12 ([NIST copy](https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=919464)). San Marchi, Ronevich, Bortot, Ortolani, Xu, Rana (2024), PVP2024-122529, Table 2 ([OSTI](https://www.osti.gov/servlets/purl/2587558)); it documents the technical basis of ASME B31.12 Code Case 220, and the constants here come from the paper, not from the code text. Constants, units and limits: [`validation/published_data.py`](validation/published_data.py).
 
-**What is and is not validated.** Nothing in this package is validated in the sense of agreeing with test data. The crack growth law was compared with relations fitted to, or bounding, compact-tension data on base metal, and it disagrees. No comparison was made for the ERW seam or bond line, the hydrogen degradation of $K_{IC}$ and $K_{th}$, the Sieverts constant, the pit-to-crack step or R other than 0.5. The pipe-scale life is not validated against any full-scale test.
+**What is and is not validated.** Nothing in this package is validated in the sense of agreeing with test data. The crack growth law was compared with relations fitted to, or bounding, laboratory specimen data on pipe base material, and it disagrees. No comparison was made for the ERW seam or bond line, the hydrogen degradation of $K_{IC}$ and $K_{th}$, the Sieverts constant, the pit-to-crack step or R other than 0.5. The pipe-scale life is not validated against any full-scale test.
 
 ### Step-size convergence
 

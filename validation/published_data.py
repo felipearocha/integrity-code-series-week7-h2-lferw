@@ -6,7 +6,7 @@ Units here: dK in MPa*sqrt(m), da/dN in m/cycle, pressure in MPa.
 SOURCE A: fits to measured API 5L X52 data (NIST laboratory specimens).
   R. L. Amaro, R. M. White, C. P. Looney, E. S. Drexler, A. J. Slifka (2018),
   "Development of a Model for Hydrogen-Assisted Fatigue Crack Growth of
-  Pipeline Steel", J. Pressure Vessel Technol. 140(2), 021403.
+  Pipeline Steel", J. Pressure Vessel Technol. 140, 021403.
   DOI 10.1115/1.4038824.
   https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=919464
   Used: Table 2 (appendix), rows "X52 Vintage" and "X52 New" at 0 and 5.51 MPa,
