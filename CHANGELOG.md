@@ -13,6 +13,7 @@ The Fixed entries and the Changed entry about Limitations quote results computed
 - **Crack growth law replaced.** The assumed single-slope law (3e-12 dK^3 times a hydrogen factor) is now the pressure-dependent design curve of San Marchi et al. 2024 (PVP2024-122529, Table 2), an upper bound. `C_paris_air`, `m_paris_air`, `alpha_H`, `beta_H`, `max_enhancement` and `hydrogen_enhancement_factor` are removed; `ha_fcg_rate` now takes (dK, p_H2, R). Default-case life 101,801 -> 25,351 cycles (279 -> 69 yr). Monte Carlo P5/P50/P95 47/189/431 -> 1.4/25/259 yr; below 10 yr 0.8% -> 28.4%. Spearman: p_H2 -0.86 -> -0.81, pit depth -0.46 -> -0.54, K_IC +0.11 -> +0.05. Surrogate R^2 0.994 -> 0.993, MAE 15.0 -> 14.8 yr. FAD exit about 60,000 -> 22,614 cycles. MAOP unchanged (2.42 MPa). All figures regenerated.
 - Results outside the printed limits of the curve (p_H2, K_max, tensile strength) are flagged; the `p_H2_MPa` upper bound in `cybersecurity.py` is 20.0 -> 20.7.
 - `run_all.py --workers N` (default: all cores).
+- LHS runs above SMYS recounted: 300 of 2,000, not 299 (the sample does not depend on the growth law).
 - Limitations now state: aspect ratio has no effect below c/a 5.6; hydrogen at the tip comes from the uncracked wall (82,545 instead of 101,801 cycles if the tip sees C0); 299 of 2,000 LHS runs exceed SMYS
 - The a_th criterion is described as the threshold crack depth, not the El Haddad intrinsic size
 - `F` and `H_f` are tagged `[ASSUMED]`: the cited B31.12 table could not be verified

@@ -40,7 +40,9 @@ The crack growth law is a published **design curve, an upper bound** on laborato
 
 The LHS sweep runs to 1,000,000 cycles (2,740 years). 59 of the 2,000 runs (3.0%) reach that cap without failing. They tie at the cap in the Spearman ranks, above every failure, and are left out of the surrogate. Another 52 runs (2.6%) fracture at the first cycle (life 0); the surrogate is trained and tested with them.
 
-**The surrogate is not a life predictor.** The R² is carried by the long lives. The mean absolute error is 1.1 yr for held-out lives below 10 yr, 5.7 yr from 10 to 100 yr and 48 yr above 100 yr. On the 12 held-out runs with life 0 it predicts -2.4 to +1.1 years, and 26 held-out runs with a positive life are predicted at or below zero.
+**The surrogate is not a life predictor.** The R² is carried by the long lives. The mean absolute error is 1.1 yr for held-out lives below 10 yr, 5.7 yr from 10 to 100 yr and 48 yr above 100 yr. On the 12 held-out runs with life 0 it predicts -2.4 to +1.1 years, and 26 held-out runs with a positive life are predicted at or below zero. The iso-risk map is drawn from the surrogate; its narrow spikes and loops are surrogate artefacts.
+
+Monte Carlo and LHS runs are not individually flagged against the design-curve limits; any run whose degraded K_IC exceeds 40 MPa√m ends outside the K_max limit.
 
 Pressure dominates: it sets the stress and the pressure term of the growth law. Diffusivity has no influence: the wall reaches its steady hydrogen profile within days, while crack growth takes years.
 
@@ -79,7 +81,7 @@ Default case with only the crack growth law replaced (ΔK runs from 8.0 to 28.6 
 
 **Not validated:**
 
-- the ERW seam or bond line (all the growth data are pipe base material or, per the design-curve paper, welds without residual stress; none is an LF-ERW seam);
+- the ERW seam or bond line (no LF-ERW seam data were used or compared here);
 - the pit-to-crack transition;
 - loading frequency (see [Limitations](#limitations));
 - the hydrogen degradation of $K_{IC}$ and $K_{th}$, and the Sieverts constant;
