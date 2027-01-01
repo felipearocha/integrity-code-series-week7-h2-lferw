@@ -4,6 +4,7 @@ Run the full chain: diffusion, life prediction, Monte Carlo, LHS sweep,
 GBR surrogate and every figure in assets/.
 
     python run_all.py           # 10,000 MC + 2,000 LHS on all cores, writes to assets/
+    python run_all.py --workers 4   # cap the processes
     python run_all.py --quick   # 20 MC + 60 LHS, writes to a temp folder (about 2 minutes)
 """
 
@@ -29,12 +30,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--quick", action="store_true",
                         help="small sample counts, output to a temp folder")
+    parser.add_argument("--workers", type=int, default=os.cpu_count() or 1,
+                        help="processes for Monte Carlo and LHS (default: all cores)")
     args = parser.parse_args()
 
     cfg = default_config()
     geom, mat, h2t, he = cfg["geom"], cfg["mat"], cfg["h2_transport"], cfg["h2_embrittlement"]
     pit, ops, sim = cfg["pit"], cfg["ops"], cfg["sim"]
-    workers = os.cpu_count() or 1
+    workers = args.workers
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
     if args.quick:
         sim.n_mc_samples, sim.n_lhs_samples = 20, 60
@@ -49,6 +52,9 @@ def main():
     print(f"Failure at cycle {life.failure_cycle} "
           f"({cycles_to_years(life.failure_cycle, ops):.1f} years)")
     print(f"Failure mode: {life.failure_mode}")
+    if life.curve_limits_exceeded:
+        print(f"Design-curve limits exceeded: {', '.join(life.curve_limits_exceeded)} "
+              f"(K_max limit first passed at cycle {life.kmax_limit_cycle})")
 
     print(f"Running Monte Carlo ({sim.n_mc_samples:,} samples)...")
     mc = run_monte_carlo(geom, mat, h2t, he, pit, ops, sim, workers=workers)

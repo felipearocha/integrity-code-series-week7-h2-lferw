@@ -1,6 +1,6 @@
 {
   "title": "Integrity Code Series - Week 7 - Hydrogen Conversion of Aging LF-ERW Pipeline: Coupled Diffusion-Fracture Life Prediction",
-  "description": "<p>Coupled diffusion-fracture life prediction for converting a 1959-vintage 20-inch API 5L X52 low-frequency electric-resistance-welded (LF-ERW) pipeline with pre-existing selective seam corrosion pits from natural-gas to hydrogen service. The package implements a five-mechanism sequential chain:</p><ol><li>Fick hydrogen diffusion PDE with Sievert's-law uptake</li><li>Power-law pit growth at the ERW seam from prior NG service</li><li>Murakami plus El-Haddad pit-to-crack transition</li><li>Hydrogen-assisted fatigue crack growth (modified Paris)</li><li>Failure criterion against hydrogen-degraded K_IC</li></ol><p>Anchored to the 2026 PHMSA Corrective Action Order at Willow River, Minnesota. Includes an MAOP in the ASME B31.12 form with assumed factors. 193 unit and integration tests.</p>",
+  "description": "<p>Coupled diffusion-fracture life prediction for converting a 1959-vintage 20-inch API 5L X52 low-frequency electric-resistance-welded (LF-ERW) pipeline with pre-existing selective seam corrosion pits from natural-gas to hydrogen service. The package implements a five-mechanism sequential chain:</p><ol><li>Fick hydrogen diffusion PDE with Sievert's-law uptake</li><li>Power-law pit growth at the ERW seam from prior NG service</li><li>Murakami plus El-Haddad pit-to-crack transition</li><li>Hydrogen-assisted fatigue crack growth (published design curve, San Marchi et al. 2024)</li><li>Failure criterion against hydrogen-degraded K_IC</li></ol><p>Anchored to the 2026 PHMSA Corrective Action Order at Willow River, Minnesota. Includes an MAOP in the ASME B31.12 form with assumed factors. 196 unit and integration tests.</p>",
   "upload_type": "software",
   "access_right": "open",
   "license": "MIT",
@@ -22,7 +22,7 @@
     "Murakami SIF",
     "El Haddad",
     "hydrogen-assisted fatigue",
-    "Paris law",
+    "fatigue crack growth design curve",
     "pit-to-crack transition",
     "selective seam corrosion",
     "PHMSA"
@@ -36,6 +36,7 @@
     }
   ],
   "references": [
+    "San Marchi C., Ronevich J.A., Bortot P., Ortolani M., Xu K., Rana M. (2024). Technical Basis for Fatigue Crack Growth Rules in Gaseous Hydrogen for ASME B31.12 Code Case 220 and for Revision of ASME VIII-3 Code Case 2938-1. ASME PVP2024-122529. https://doi.org/10.1115/PVP2024-122529",
     "Murakami Y. (2002). Metal Fatigue: Effects of Small Defects and Nonmetallic Inclusions, Elsevier.",
     "El Haddad M.H., Topper T.H., Smith K.N. (1979). Prediction of non-propagating cracks. Engineering Fracture Mechanics 11(3): 573-584.",
     "ASME (2019). ASME B31.12 Hydrogen Piping and Pipelines.",

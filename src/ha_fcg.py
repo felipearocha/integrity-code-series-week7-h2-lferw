@@ -2,13 +2,25 @@
 INTEGRITY CODE SERIES -- Week 7
 Hydrogen-Assisted Fatigue Crack Growth (HA-FCG) and Integrated Life Prediction
 
-Governing equation:
-    da/dN = C_paris * (dK)^m * f_H(C_H)
+Crack growth law: the pressure-dependent fatigue DESIGN CURVE for carbon steel
+in gaseous hydrogen of San Marchi et al. (2024), PVP2024-122529, Table 2:
 
-where the hydrogen enhancement function is:
-    f_H(C_H) = 1 + alpha_H * (C_H / C_ref)^beta_H
+    da/dN = C * f(R) * dK^m * f(P)      [m/cycle, MPa*sqrt(m)]
 
-    capped at f_H_max to prevent non-physical runaway.
+    dK <  dKa          air:        C = 3.8e-12, m = 3.07, f = (2.88/(2.88-R))^3.07
+    dKa <= dK < dKc    low dK:     C = 3.5e-14, m = 6.5,  f = (1+0.43R)/(1-R), f(P) = g(P)
+    dK >= dKc          high dK:    C = 1.5e-11, m = 3.66, f = (1+2R)/(1-R)
+
+    g(P) = 0.071 P_H^0.51
+    dKa  = (8.6 - 3.0R + 7.9R^2 - 9.4R^3) P_H^-0.15
+    dKc  = (21.66 + 10R - 3.7R^2) P_H^-0.18
+
+It is an upper bound on laboratory data, not a best estimate, so the crack
+growth rate is high and the life computed with it is on the conservative side.
+Printed limits: P_H <= 20.7 MPa, K_max < 40 MPa*sqrt(m), tensile strength
+< 915 MPa. Outside them the equations are still evaluated and the result is
+flagged (LifeResult.curve_limits_exceeded). The source tests are at about 1 Hz;
+there is no frequency term.
 
 Stress intensity factor for semi-elliptical surface crack in cylinder:
     K = F * sigma * sqrt(pi * a)
@@ -30,7 +42,7 @@ Integrated simulation flow:
     1. Compute pre-existing pit depth from NG service
     2. Start hydrogen diffusion
     3. At each time step:
-        a. Get C_H at pit/crack tip depth
+        a. Get C_H at pit/crack tip depth (degrades K_th and K_IC only)
         b. Check pit-to-crack transition
         c. If crack: advance via HA-FCG
         d. Check failure criterion
@@ -106,35 +118,44 @@ def degraded_toughness(
     return max(K_IC_H, he.K_IC_min_MPa_sqrtm)
 
 
-def hydrogen_enhancement_factor(C_H: float, he: HydrogenEmbrittlement) -> float:
-    """
-    f_H(C_H) = 1 + alpha_H * (C_H / C_ref)^beta_H, capped at max_enhancement.
-    """
-    if C_H <= 0:
-        return 1.0
-    f_H = 1.0 + he.alpha_H * (C_H / he.C_ref_mol_m3) ** he.beta_H
-    return min(f_H, he.max_enhancement)
+# ============================================================
+# CRACK GROWTH: PUBLISHED DESIGN CURVE
+# ============================================================
+# [SOURCE: San Marchi, Ronevich, Bortot, Ortolani, Xu, Rana 2024,
+#  PVP2024-122529 (SAND2024-11526C), Table 2]
+# https://www.osti.gov/servlets/purl/2587558
+AIR_C, AIR_M, AIR_CH = 3.8e-12, 3.07, 2.88        # [SOURCE: Table 2, dK < dKa]
+LOW_C, LOW_M, LOW_CH = 3.5e-14, 6.5, 0.43         # [SOURCE: Table 2, dKa <= dK < dKc]
+HIGH_C, HIGH_M, HIGH_CH = 1.5e-11, 3.66, 2.0      # [SOURCE: Table 2, dK >= dKc]
+G_COEF, G_EXP = 0.071, 0.51                       # [SOURCE: Table 2, g(P)]
+P_H_LIMIT_MPA = 20.7                              # [SOURCE: Table 2 caption]
+KMAX_LIMIT_MPA_SQRTM = 40.0                       # [SOURCE: Section 5]
+SMTS_LIMIT_MPA = 915.0                            # [SOURCE: Table 3a caption]
 
 
-def ha_fcg_rate(
-    dK_MPa_sqrtm: float,
-    C_H: float,
-    mat: MaterialProps,
-    he: HydrogenEmbrittlement,
-) -> float:
+def ha_fcg_transitions(p_H2_MPa: float, R: float) -> Tuple[float, float]:
     """
-    Hydrogen-assisted fatigue crack growth rate.
+    (dKa, dKc) [MPa*sqrt(m)]: air to low-dK, and low-dK to high-dK branch.
+    [SOURCE: San Marchi et al. 2024, PVP2024-122529, Table 2]
+    """
+    dKa = (8.6 - 3.0 * R + 7.9 * R**2 - 9.4 * R**3) * p_H2_MPa ** -0.15
+    dKc = (21.66 + 10.0 * R - 3.7 * R**2) * p_H2_MPa ** -0.18
+    return dKa, dKc
 
-    da/dN = C_paris * dK^m * f_H(C_H)
+
+def ha_fcg_rate(dK_MPa_sqrtm: float, p_H2_MPa: float, R: float) -> float:
+    """
+    Design-curve fatigue crack growth rate in gaseous hydrogen (upper bound).
+    [SOURCE: San Marchi et al. 2024, PVP2024-122529, Table 2]
 
     Parameters
     ----------
     dK_MPa_sqrtm : float
         Stress intensity factor range [MPa*sqrt(m)].
-    C_H : float
-        Hydrogen concentration at crack tip [mol/m3].
-    mat : MaterialProps
-    he : HydrogenEmbrittlement
+    p_H2_MPa : float
+        Hydrogen partial pressure [MPa]; 0 gives the air curve.
+    R : float
+        Stress intensity ratio K_min / K_max.
 
     Returns
     -------
@@ -142,11 +163,16 @@ def ha_fcg_rate(
     """
     if dK_MPa_sqrtm <= 0:
         return 0.0
-
-    f_H = hydrogen_enhancement_factor(C_H, he)
-    da_dN = mat.C_paris_air * dK_MPa_sqrtm ** mat.m_paris_air * f_H
-
-    return da_dN
+    air = AIR_C * (AIR_CH / (AIR_CH - R)) ** AIR_M * dK_MPa_sqrtm ** AIR_M
+    if p_H2_MPa <= 0:
+        return air
+    dKa, dKc = ha_fcg_transitions(p_H2_MPa, R)
+    if dK_MPa_sqrtm < dKa:
+        return air
+    if dK_MPa_sqrtm < dKc:
+        g = G_COEF * p_H2_MPa ** G_EXP
+        return LOW_C * (1 + LOW_CH * R) / (1 - R) * dK_MPa_sqrtm ** LOW_M * g
+    return HIGH_C * (1 + HIGH_CH * R) / (1 - R) * dK_MPa_sqrtm ** HIGH_M
 
 
 # ============================================================
@@ -170,6 +196,8 @@ class LifeResult:
     crack_history_cycles: np.ndarray  # cycle numbers
     converged: bool
     failure_mode: str                  # 'fracture', 'wall_penetration', 'no_failure'
+    curve_limits_exceeded: Tuple[str, ...] = ()   # printed design-curve limits
+    kmax_limit_cycle: int = -1         # first cycle with K_max >= 40, -1 if never
 
 
 def run_life_prediction(
@@ -219,6 +247,13 @@ def run_life_prediction(
     sigma_max = hoop_stress(geom, ops.p_max_MPa)
     sigma_min = hoop_stress(geom, ops.p_min_MPa)
     dsigma = sigma_max - sigma_min
+    R = sigma_min / sigma_max if sigma_max > 0 else 0.0
+    limits = []
+    if ops.p_H2_MPa > P_H_LIMIT_MPA:
+        limits.append("p_H2 > 20.7 MPa")
+    if mat.SMTS_MPa >= SMTS_LIMIT_MPA:
+        limits.append("tensile strength >= 915 MPa")
+    kmax_limit_cycle = -1
 
     # Time per cycle
     seconds_per_cycle = 365.25 * 24 * 3600 / ops.cycles_per_year
@@ -306,7 +341,10 @@ def run_life_prediction(
             continue
 
         # Crack growth
-        da = ha_fcg_rate(dK, C_H, mat, he)
+        if kmax_limit_cycle < 0 and K_max >= KMAX_LIMIT_MPA_SQRTM:
+            kmax_limit_cycle = cycle
+            limits.append("K_max >= 40 MPa*sqrt(m)")
+        da = ha_fcg_rate(dK, ops.p_H2_MPa, R)
         a_current += da
 
     else:
@@ -333,6 +371,8 @@ def run_life_prediction(
         crack_history_cycles=np.array(history_cycles),
         converged=converged,
         failure_mode=failure_mode,
+        curve_limits_exceeded=tuple(limits),
+        kmax_limit_cycle=kmax_limit_cycle,
     )
 
 

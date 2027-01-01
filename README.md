@@ -4,7 +4,7 @@
 [![CI](https://github.com/felipearocha/integrity-code-series-week7-h2-lferw/actions/workflows/ci.yml/badge.svg)](https://github.com/felipearocha/integrity-code-series-week7-h2-lferw/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Tests: 193 passing](https://img.shields.io/badge/tests-193%20passing-brightgreen.svg)](tests)
+[![Tests: 196 passing](https://img.shields.io/badge/tests-196%20passing-brightgreen.svg)](tests)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20172481.svg)](https://doi.org/10.5281/zenodo.20172481)
 
 ---
@@ -23,28 +23,90 @@ From `python run_all.py`, with the default [ASSUMED] parameters. These are model
 
 | Case | Result |
 |------|--------|
-| Default case, 0.82 mm pit, 7 MPa | Fracture at 101,801 cycles (279 years) |
-| Monte Carlo, 10,000 samples | P5 = 47 yr, P50 = 189 yr, P95 = 431 yr |
-| Fraction of samples below 10 yr | 0.8% |
-| Surrogate on held-out LHS runs that fail before the cap | R² = 0.994, MAE = 15.0 yr |
+| Default case, 0.82 mm pit, 7 MPa | Fracture at 25,351 cycles (69 years) |
+| Monte Carlo, 10,000 samples | P5 = 1.4 yr, P50 = 25 yr, P95 = 259 yr |
+| Fraction of samples below 10 yr | 28.4% |
+| Surrogate on held-out LHS runs that fail before the cap | R² = 0.993, MAE = 14.8 yr (median held-out life 14 yr) |
 
 | LHS parameter (2,000 samples) | Spearman rho |
 |-------------------------------|--------------|
-| Hydrogen pressure | -0.86 |
-| Initial pit depth | -0.46 |
-| Seam toughness K_IC | +0.11 |
+| Hydrogen pressure | -0.81 |
+| Initial pit depth | -0.54 |
+| Seam toughness K_IC | +0.05 |
 | Aspect ratio c/a | +0.02 |
 | Diffusivity D_L | 0.00 |
 
-The LHS sweep runs to 1,000,000 cycles (2,740 years). 43 of the 2,000 runs (2.2%) reach that cap without failing. They tie at the cap in the Spearman ranks, above every failure, and are left out of the surrogate. Another 52 runs (2.6%) fracture at the first cycle (life 0); the surrogate is trained and tested with them. On the held-out ones it predicts between -16 and +0.2 years. The sign alone does not identify them: 3 held-out runs with a positive life are also predicted at or below zero.
+The crack growth law is a published **design curve, an upper bound** on laboratory data, so these lives are on the conservative side as far as crack growth goes. That does not make them conservative overall: see [Limitations](#limitations).
 
-Pressure dominates through the stress. Diffusivity has no influence: the wall reaches its steady hydrogen profile within days, while crack growth takes decades.
+The LHS sweep runs to 1,000,000 cycles (2,740 years). 59 of the 2,000 runs (3.0%) reach that cap without failing. They tie at the cap in the Spearman ranks, above every failure, and are left out of the surrogate. Another 52 runs (2.6%) fracture at the first cycle (life 0); the surrogate is trained and tested with them.
+
+**The surrogate is not a life predictor.** The R² is carried by the long lives. The mean absolute error is 1.1 yr for held-out lives below 10 yr, 5.7 yr from 10 to 100 yr and 48 yr above 100 yr. On the 12 held-out runs with life 0 it predicts -2.4 to +1.1 years, and 26 held-out runs with a positive life are predicted at or below zero. The iso-risk map is drawn from the surrogate; its narrow spikes and loops are surrogate artefacts.
+
+Monte Carlo and LHS runs are not individually flagged against the design-curve limits; any run whose degraded K_IC exceeds 40 MPa√m ends outside the K_max limit.
+
+Pressure dominates: it sets the stress and the pressure term of the growth law. Diffusivity has no influence: the wall reaches its steady hydrogen profile within days, while crack growth takes years.
 
 The fracture life above is not a safe life: see the FAD note in [Limitations](#limitations).
 
 ![Hydrogen concentration through the wall over the first week, and crack depth versus fatigue cycles to fracture](assets/hero_h2_crack.png)
 
 ![Monte Carlo remaining life: CDF with P5, P50 and P95, and histogram with the censored runouts at the cycle cap](assets/mc_cdf.png)
+
+## Validation
+
+**Verification, not validation, for the crack growth law itself.** `ha_fcg_rate` is the published design curve (term 4 below), so agreement with that curve only shows that it was typed in correctly. A test reproduces it at one point by hand: $8.8\times10^{-8}$ m/cycle at 20 MPa, R = 0.5, ΔK = 10, against about $9\times10^{-8}$ read from Fig. 6 of the source (an axis reading; the paper tabulates no rates).
+
+**Independent comparison.** NIST fitted measured API 5L X52 data separately. Ratio of the design curve to each fit at the fit's conditions (5.51 MPa H2, R = 0.5), ΔK 5 to 20 MPa√m:
+
+| NIST fit | ΔK 5 | ΔK 8 | ΔK 10 | ΔK 15 | ΔK 20 | Min | Median (log-spaced) | Max |
+|---|---|---|---|---|---|---|---|---|
+| X52 Vintage | 2.15 | 3.79 | 5.15 | 5.72 | 5.99 | 1.91 | 5.15 | 6.62 |
+| X52 New | 1.57 | 1.61 | 1.86 | 2.59 | 3.61 | 1.13 | 1.86 | 3.82 |
+
+The design curve stays above both NIST fitted curves over the whole range, by a factor of 1.1 to 6.6 in rate. This is a statement about the fitted curves, not about the scatter of the data points. The air branch is 1.4 to 2.2 times the NIST Vintage air fit.
+
+![Design curve against NIST X52 fits on log-log axes, with the comparison range shaded](assets/validation_ha_fcg.png)
+
+Default case with only the crack growth law replaced (ΔK runs from 8.0 to 28.6 MPa√m; about 99% of the cycles are at ΔK ≤ 20). The NIST rates were measured at 5.51 MPa and the default case is at 7 MPa:
+
+| Crack growth law | Life, cycles | Years |
+|---|---|---|
+| Package: design curve, 7 MPa | 25,351 | 69 |
+| NIST X52 New fit, 5.51 MPa rates | 53,107 | 145 |
+| NIST X52 Vintage fit, 5.51 MPa rates | 136,436 | 374 |
+
+**Units.** Amaro Table 2 states mm/cycle in its metric form, and this is how it is used. Check: the Table 1 upper bound at ΔK = 10 gives $8.3\times10^{-5}$ mm/cycle, which is where the dashed curve of the paper's Fig. 11 lies on its mm/cycle axis; read as m/cycle it would be 1,000 times higher and off that chart.
+
+**Sources.** Amaro, White, Looney, Drexler, Slifka (2018), *J. Pressure Vessel Technol.* 140, 021403, [10.1115/1.4038824](https://doi.org/10.1115/1.4038824), Table 2 and Eqs. 5, 6, 10-12 ([NIST copy](https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=919464)). San Marchi, Ronevich, Bortot, Ortolani, Xu, Rana (2024), PVP2024-122529, Table 2 ([OSTI](https://www.osti.gov/servlets/purl/2587558)); it documents the technical basis of ASME B31.12 Code Case 220, and the constants here come from the paper, not from the code text.
+
+**Not validated:**
+
+- the ERW seam or bond line (no LF-ERW seam data were used or compared here);
+- the pit-to-crack transition;
+- loading frequency (see [Limitations](#limitations));
+- the hydrogen degradation of $K_{IC}$ and $K_{th}$, and the Sieverts constant;
+- the simplified stress intensity factor;
+- the pipe-scale life: there is no comparison with any full-scale test.
+
+### Step-size convergence
+
+`run_life_prediction` takes one cycle per step. Repeating its loop with h cycles per step (`validation/convergence.py`):
+
+| Step h, cycles | Life, cycles | Observed order | Error estimate, cycles |
+|---|---|---|---|
+| 160 | 25,824.8 | | |
+| 80 | 25,606.0 | | |
+| 40 | 25,481.7 | 0.82 | 163.7 |
+| 20 | 25,415.2 | 0.90 | 76.6 |
+| 10 | 25,381.7 | 0.99 | 33.9 |
+| 5 | 25,364.7 | 0.98 | 17.5 |
+
+The order approaches 1, as expected for forward Euler. The Richardson limit is 25,347.2 cycles; one cycle per step gives 25,350.9 (interpolated), 0.015% above it.
+
+```bash
+python validation/compare_ha_fcg.py   # ratios, lives and the figure
+python validation/convergence.py      # convergence table
+```
 
 ## Governing Equations
 
@@ -90,19 +152,30 @@ $\Delta\sigma$ is the cyclic hoop stress range in MPa, $a$ pit depth, $c$ half-l
 a_{th} = \frac{1}{\pi}\left(\frac{K_{th}}{F\,\Delta\sigma}\right)^{2}, \qquad F = 1.12
 ```
 
-**4. Hydrogen-assisted fatigue crack growth** (modified Paris law, `src/ha_fcg.py`):
+**4. Fatigue crack growth in gaseous hydrogen: published design curve** (San Marchi et al. 2024, PVP2024-122529, Table 2; `src/ha_fcg.py`):
 
 ```math
-\frac{da}{dN} = C_{\text{paris}}\,(\Delta K)^{m}\,\min\left[1 + \alpha_H\,(C_H/C_{\text{ref}})^{\beta_H},\; f_{\max}\right]
+\frac{da}{dN} =
+\begin{cases}
+3.8\times10^{-12}\left(\dfrac{2.88}{2.88-R}\right)^{3.07}\Delta K^{3.07} & \Delta K < \Delta K_a \\
+3.5\times10^{-14}\,\dfrac{1+0.43R}{1-R}\,\Delta K^{6.5}\,g(P) & \Delta K_a \le \Delta K < \Delta K_c \\
+1.5\times10^{-11}\,\dfrac{1+2R}{1-R}\,\Delta K^{3.66} & \Delta K \ge \Delta K_c
+\end{cases}
 ```
 
-$N$ is cycles, $\Delta K$ in MPa√m, $f_{\max} = 50$ the cap on the enhancement. The stress intensity is $K = F\,\sigma\sqrt{\pi a}$ with
+```math
+g(P) = 0.071\,P_H^{0.51},\qquad \Delta K_a = (8.6-3.0R+7.9R^2-9.4R^3)\,P_H^{-0.15},\qquad \Delta K_c = (21.66+10R-3.7R^2)\,P_H^{-0.18}
+```
+
+$da/dN$ is in m/cycle, $\Delta K$ in MPa√m, $P_H$ the hydrogen partial pressure in MPa and $R$ the ratio $K_{\min}/K_{\max}$. It is a **design (upper-bound) curve**. Printed limits: $P_H \le 20.7$ MPa, $K_{\max} < 40$ MPa√m and tensile strength below 915 MPa. The code evaluates the equations outside them and flags the result (`LifeResult.curve_limits_exceeded`, printed by `run_all.py`).
+
+The stress intensity is $K = F\,\sigma\sqrt{\pi a}$ with
 
 ```math
 F = 1.12\,\sqrt{\sec\left(\frac{\pi a}{2t}\right)}
 ```
 
-where $t$ is the wall thickness.
+where $t$ is the wall thickness. This is a simplified form, not the Newman-Raju (1981) parametric equation.
 
 **5. Failure criterion** (hydrogen-degraded toughness):
 
@@ -131,8 +204,12 @@ integrity-code-series-week7-h2-lferw/
         ml_surrogate.py              # GBR surrogate, feature ranking
         cybersecurity.py             # STRIDE, audit chain, sensor integrity
         visualization.py             # All plots + animated GIF
+    validation/
+        published_data.py            # NIST X52 fits, with source
+        compare_ha_fcg.py            # Design curve vs NIST fits, figure
+        convergence.py               # Step-size study of the base-case life
     tests/
-        test_suite.py                # 193 tests
+        test_suite.py                # 196 tests
     docs/
         equations.html               # Rendered (MathJax) governing equations
     assets/                          # Generated visuals
@@ -153,7 +230,8 @@ python -m pytest tests/ -v
 # 3. Smoke-run the whole chain: 20 MC + 60 LHS samples, figures to a temp folder (about 2 minutes)
 python run_all.py --quick
 
-# 4. Full run: 10,000 MC + 2,000 LHS samples, regenerates assets/ (about 35 minutes on 24 cores)
+# 4. Full run: 10,000 MC + 2,000 LHS samples, regenerates assets/ (all cores by default;
+#    about 75 minutes with --workers 4)
 python run_all.py
 ```
 
@@ -163,22 +241,27 @@ All parameters flagged [ASSUMED] in config.py. Critical ones:
 
 - Sievert's constant S: governs surface hydrogen uptake
 - Hydrogen embrittlement exponents (lambda_K, lambda_th): control property degradation rate
-- HA-FCG enhancement parameters (alpha_H, beta_H): control crack growth acceleration
 - ERW seam toughness K_IC and threshold K_th: must be measured on actual seam material in pressurized H2
 - Seam enhancement factor f_seam: depends on specific manufacturing vintage
 - Design factor F and performance factor H_f: placeholders in the MAOP
 
 ## Limitations
 
+- **The growth law is an upper bound, not a best estimate.** On the default case the NIST X52 fits give 2 to 5 times longer life; see [Validation](#validation).
+- **The default case ends outside the curve's K_max limit.** K_max passes 40 MPa√m at cycle 25,165, and the last 186 cycles run from 40 to 57 MPa√m, where fracture is predicted. The source calls 40 an appropriate bound for some vintage pipeline steels.
+- **No frequency term.** The design-curve source tests are at about 1 Hz; the default case is one cycle per day, about 1e-5 Hz, and no test at that rate was used. The sources do not agree on what this means: Ronevich et al. (SAND2024-13063J) report frequency-independent results at 1 Hz for the rates they examined, San Marchi et al. (PVP2019-93907) say the effect tends to saturate below 1 Hz with an exception for a high-strength steel, and Amaro et al. (2018) say the growth rate of pipeline steels is sensitive to loading frequency. No correction is applied.
+- **No residual stress.** The design-curve paper says Code Case 220 adjusts R for weld residual stress. The package uses R from the pressure cycle only.
+- **Threshold gate on top of the design curve.** The package stops growth below an assumed, hydrogen-degraded $K_{th}$. The design curve itself has no threshold. The default case starts above it.
 - **The stress-drift term is zero here.** For the Lamé field $\sigma_r + \sigma_\theta$ is constant through the wall, so $\sigma_h$ is uniform. The term is implemented and tested, but crack-tip stress is not modelled, so stress does not concentrate hydrogen in this package.
 - **No trapping.** Only lattice diffusion is solved. `E_trap_kJmol` is a stored value that no equation uses.
 - **Aspect ratio has no effect.** The growth-stage stress intensity does not depend on $c/a$. In the pit-to-crack check the Murakami criterion can only be met before the threshold-depth criterion when $c/a > (2/\pi)(1.12/0.65)^4 \approx 5.6$, above the sampled values, so the +0.02 Spearman rho is sampling noise.
-- **Hydrogen at the tip is read from the uncracked wall.** The flaw is taken on the inner (hydrogen) side and the concentration at depth $a$ comes from the sound-wall profile, which falls toward the outer surface. A crack open to the gas would see about $C_0$ at its tip: the default case then fractures at 82,545 cycles (226 years) instead of 101,801 (279 years), so the reported life is on the long side. An external pit, which the external-corrosion comment on `k_pit_m` in `config.py` suggests, is not what this geometry computes.
-- **The sweep goes above yield.** Barlow hoop stress exceeds SMYS above 8.95 MPa; 299 of the 2,000 LHS runs sit there, outside the range of linear-elastic fracture mechanics.
+- **Dissolved hydrogen does not drive crack growth.** The growth law uses the gas pressure. The calculated concentration enters only through $K_{IC}$ and $K_{th}$. It is read from the uncracked wall at depth $a$; giving the tip $C_0$ instead changes the default life from 25,351 to 25,317 cycles.
+- **Flaw location.** The flaw is taken on the inner (hydrogen) side. An external pit, which the external-corrosion comment on `k_pit_m` in `config.py` suggests, is not what this geometry computes.
+- **The sweep goes above yield.** Barlow hoop stress exceeds SMYS above 8.95 MPa; 300 of the 2,000 LHS runs sit there, outside the range of linear-elastic fracture mechanics.
 - **The default case runs above the MAOP.** 7 MPa is 78% of SMYS and 2.9 times the placeholder MAOP of 2.42 MPa. It is a stress case, not a proposed operating point.
 - **Pits do not grow in hydrogen service.** Pit depth is fixed at conversion; only a crack grows.
-- **Plastic collapse does not end the life calculation.** Life stops at $K_{\max} \ge K_{IC}$ or at 90% wall. The FAD trajectory of the default case leaves the envelope much earlier, at about 60,000 cycles (164 years), so the 279-year figure is a fracture life, not a safe life.
-- **Life is capped.** Monte Carlo stops at 200,000 cycles (548 years; 1.3% of samples censored) and the LHS sweep at 1,000,000 cycles (2,740 years; 2.2% censored). The surrogate predicts only lives that end in failure before the cap.
+- **Plastic collapse does not end the life calculation.** Life stops at $K_{\max} \ge K_{IC}$ or at 90% wall. The FAD trajectory of the default case leaves the envelope much earlier, at 22,614 cycles (62 years), so the 69-year figure is a fracture life, not a safe life.
+- **Life is capped.** Monte Carlo stops at 200,000 cycles (548 years; 1.1% of samples censored) and the LHS sweep at 1,000,000 cycles (2,740 years; 3.0% censored). The surrogate predicts only lives that end in failure before the cap.
 
 ## Cybersecurity (STRIDE)
 
@@ -200,9 +283,9 @@ integrity. See `src/cybersecurity.py`.
 
 Every parameter in `config.py` is either a published standard or physical-constant value, or explicitly flagged `[ASSUMED]`. The tags follow three tiers:
 
-- **T1 (standard, handbook, measured):** physical constants (Faraday, gas constant), API 5L X52 specification values (SMYS 358 MPa, SMTS 455 MPa), and the partial molar volume of H in Fe (literature consensus).
-- **T2 (established closed-form derivations):** the Lamé thick-cylinder stress field, Barlow hoop stress, the Murakami √area surface-defect SIF, the threshold crack depth in the El Haddad form, the simplified Newman-Raju surface-crack SIF, the Paris-law form, and the API 579-1/ASME FFS-1 Level 2 FAD curve as quoted in Bourga et al. 2016 (PVP2016-63876).
-- **T3 (`[ASSUMED]` phenomenological fits requiring calibration):** the Sievert's constant S, lattice diffusivity D_L, the hydrogen-degradation exponents (lambda_K, lambda_th), the HA-FCG enhancement parameters (alpha_H, beta_H), the ERW-seam toughness and threshold values, the pit-growth constants (k_pit, n_pit, f_seam), and the MAOP factors F and H_f.
+- **T1 (standard, handbook, measured):** physical constants (Faraday, gas constant), API 5L X52 specification values (SMYS 358 MPa, SMTS 455 MPa), the partial molar volume of H in Fe (literature consensus), and the crack growth design curve (San Marchi et al. 2024, Table 2).
+- **T2 (established closed-form derivations):** the Lamé thick-cylinder stress field, Barlow hoop stress, the Murakami √area surface-defect SIF, the threshold crack depth in the El Haddad form, the simplified surface-crack SIF, and the API 579-1/ASME FFS-1 Level 2 FAD curve as quoted in Bourga et al. 2016 (PVP2016-63876).
+- **T3 (`[ASSUMED]` phenomenological fits requiring calibration):** the Sievert's constant S, lattice diffusivity D_L, the hydrogen-degradation exponents (lambda_K, lambda_th), the ERW-seam toughness and threshold values, the pit-growth constants (k_pit, n_pit, f_seam), and the MAOP factors F and H_f.
 
 T3 values are marked `[ASSUMED]` at the point of use and must be measured in pressurized hydrogen before any engineering application.
 
@@ -212,8 +295,8 @@ Research tool only. Not for design, fitness-for-service, or safety-critical deci
 without site-specific calibration and independent PE review.
 
 Not for production engineering decisions without experimental calibration of all
-`[ASSUMED]` parameters. The hydrogen-degradation and HA-FCG enhancement functions are
-phenomenological fits, not measured constants.
+`[ASSUMED]` parameters. The hydrogen-degradation functions are phenomenological fits, not
+measured constants. The crack growth law is a published design curve.
 
 ## License
 

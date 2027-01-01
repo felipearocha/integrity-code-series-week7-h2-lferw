@@ -1,6 +1,6 @@
 """
 INTEGRITY CODE SERIES -- Week 7
-Comprehensive Test Suite: 193 tests
+Comprehensive Test Suite: 196 tests
 
 Categories:
     A. Configuration and parameter validation (18)
@@ -47,7 +47,7 @@ from pit_to_crack import (
     degraded_threshold, el_haddad_threshold_depth, evaluate_pit_state
 )
 from ha_fcg import (
-    newman_raju_simplified, degraded_toughness, hydrogen_enhancement_factor,
+    newman_raju_simplified, degraded_toughness, ha_fcg_transitions,
     ha_fcg_rate, run_life_prediction, cycles_to_years, maop_under_b3112
 )
 from cybersecurity import (
@@ -131,11 +131,15 @@ class TestConfigMaterial:
         m = cfg["mat"]
         assert m.K_th_air_seam_MPa_sqrtm <= m.K_th_air_base_MPa_sqrtm
 
-    def test_paris_exponent_range(self, cfg):
-        assert 2.0 <= cfg["mat"].m_paris_air <= 4.0
+    def test_curve_exponents(self):
+        """PVP2024-122529 Table 2: m = 3.07 (air), 6.5 (low dK), 3.66 (high dK)."""
+        import ha_fcg
+        assert (ha_fcg.AIR_M, ha_fcg.LOW_M, ha_fcg.HIGH_M) == (3.07, 6.5, 3.66)
 
-    def test_paris_coefficient_positive(self, cfg):
-        assert cfg["mat"].C_paris_air > 0
+    def test_curve_coefficients(self):
+        """PVP2024-122529 Table 2, m/cycle."""
+        import ha_fcg
+        assert (ha_fcg.AIR_C, ha_fcg.LOW_C, ha_fcg.HIGH_C) == (3.8e-12, 3.5e-14, 1.5e-11)
 
     def test_youngs_modulus_steel(self, cfg):
         assert 190 < cfg["mat"].youngs_modulus_GPa < 220
@@ -619,43 +623,42 @@ class TestHydrogenDegradation:
         for i in range(1, len(vals)):
             assert vals[i] <= vals[i-1] + 1e-12
 
-    def test_enhancement_unity_at_zero(self, cfg):
-        assert hydrogen_enhancement_factor(0.0, cfg["h2_embrittlement"]) == 1.0
+    def test_transitions_at_20_MPa(self):
+        """R = 0.5, P_H = 20: dKa = 7.9 * 20^-0.15 = 5.04; dKc = 25.735 * 20^-0.18 = 15.01."""
+        dKa, dKc = ha_fcg_transitions(20.0, 0.5)
+        assert dKa == pytest.approx(5.04, abs=0.01)
+        assert dKc == pytest.approx(15.01, abs=0.01)
 
-    def test_enhancement_increases(self, cfg):
-        he = cfg["h2_embrittlement"]
-        f1 = hydrogen_enhancement_factor(0.1, he)
-        f2 = hydrogen_enhancement_factor(1.0, he)
-        assert f2 > f1 > 1.0
+    def test_branches_meet_at_dKa(self):
+        """The printed dKa is a fit, so the step between branches is about 5%."""
+        dKa, _ = ha_fcg_transitions(7.0, 0.5)
+        below, above = ha_fcg_rate(dKa * 0.9999, 7.0, 0.5), ha_fcg_rate(dKa * 1.0001, 7.0, 0.5)
+        assert above == pytest.approx(below, rel=0.06)
 
-    def test_enhancement_capped(self, cfg):
-        he = cfg["h2_embrittlement"]
-        assert hydrogen_enhancement_factor(1e10, he) <= he.max_enhancement
+    def test_branches_meet_at_dKc(self):
+        _, dKc = ha_fcg_transitions(7.0, 0.5)
+        below, above = ha_fcg_rate(dKc * 0.9999, 7.0, 0.5), ha_fcg_rate(dKc * 1.0001, 7.0, 0.5)
+        assert above == pytest.approx(below, rel=0.03)
 
-    def test_enhancement_negative_C_returns_one(self, cfg):
-        """Negative concentration should be treated as zero."""
-        he = cfg["h2_embrittlement"]
-        assert hydrogen_enhancement_factor(-1.0, he) == 1.0
+    def test_pressure_acts_on_low_dK_only(self):
+        """g(P) = 0.071 P^0.51 between dKa and dKc; no pressure term above dKc."""
+        assert ha_fcg_rate(9.0, 10.0, 0.5) / ha_fcg_rate(9.0, 5.0, 0.5) == pytest.approx(
+            2.0 ** 0.51, rel=1e-9)
+        assert ha_fcg_rate(25.0, 10.0, 0.5) == ha_fcg_rate(25.0, 5.0, 0.5)
 
-    def test_enhancement_continuous(self, cfg):
-        he = cfg["h2_embrittlement"]
-        Cs = np.linspace(0, 3, 100)
-        fs = [hydrogen_enhancement_factor(c, he) for c in Cs]
-        for i in range(1, len(fs)):
-            assert abs(fs[i] - fs[i-1]) < 5.0  # no discontinuities
+    def test_R_ratio_term(self):
+        """High branch: (1 + 2R) / (1 - R) is 8.0 at R = 0.7 and 1.333 at R = 0.1."""
+        assert ha_fcg_rate(25.0, 7.0, 0.7) / ha_fcg_rate(25.0, 7.0, 0.1) == pytest.approx(
+            8.0 / (1.2 / 0.9), rel=1e-9)
 
-    def test_fcg_rate_zero_dK(self, cfg):
-        assert ha_fcg_rate(0.0, 0.5, cfg["mat"], cfg["h2_embrittlement"]) == 0.0
+    def test_fcg_rate_zero_dK(self):
+        assert ha_fcg_rate(0.0, 7.0, 0.5) == 0.0
 
-    def test_fcg_rate_positive(self, cfg):
-        rate = ha_fcg_rate(10.0, 0.5, cfg["mat"], cfg["h2_embrittlement"])
-        assert rate > 0
+    def test_fcg_rate_positive(self):
+        assert ha_fcg_rate(10.0, 7.0, 0.5) > 0
 
-    def test_fcg_rate_increases_with_H(self, cfg):
-        mat, he = cfg["mat"], cfg["h2_embrittlement"]
-        r1 = ha_fcg_rate(10.0, 0.0, mat, he)
-        r2 = ha_fcg_rate(10.0, 1.0, mat, he)
-        assert r2 > r1
+    def test_fcg_rate_increases_with_H(self):
+        assert ha_fcg_rate(10.0, 7.0, 0.5) > ha_fcg_rate(10.0, 0.0, 0.5)
 
 
 # ============================================================
@@ -712,62 +715,37 @@ class TestNewmanRaju:
 # L. HA-FCG RATE (8 tests)
 # ============================================================
 class TestHAFCGRate:
-    def test_air_rate_paris_law(self, cfg):
-        mat = cfg["mat"]
-        he = cfg["h2_embrittlement"]
-        dK = 15.0
-        rate = ha_fcg_rate(dK, 0.0, mat, he)
-        expected = mat.C_paris_air * dK ** mat.m_paris_air
-        assert abs(rate - expected) < 1e-20
+    def test_air_rate(self):
+        """3.8e-12 x 1.7957 (= (2.88/2.38)^3.07) x 4079 (= 15^3.07) = 2.784e-8 m/cycle."""
+        assert ha_fcg_rate(15.0, 0.0, 0.5) == pytest.approx(2.784e-8, rel=2e-3)
 
-    def test_hydrogen_accelerates(self, cfg):
-        mat, he = cfg["mat"], cfg["h2_embrittlement"]
-        r_air = ha_fcg_rate(15.0, 0.0, mat, he)
-        r_h2 = ha_fcg_rate(15.0, 0.5, mat, he)
-        assert r_h2 > r_air
+    def test_hydrogen_accelerates(self):
+        assert ha_fcg_rate(15.0, 7.0, 0.5) > ha_fcg_rate(15.0, 0.0, 0.5)
 
-    def test_higher_dK_higher_rate(self, cfg):
-        mat, he = cfg["mat"], cfg["h2_embrittlement"]
-        r1 = ha_fcg_rate(5.0, 0.5, mat, he)
-        r2 = ha_fcg_rate(20.0, 0.5, mat, he)
-        assert r2 > r1
+    def test_higher_dK_higher_rate(self):
+        assert ha_fcg_rate(20.0, 7.0, 0.5) > ha_fcg_rate(5.0, 7.0, 0.5)
 
-    def test_rate_finite(self, cfg):
-        rate = ha_fcg_rate(50.0, 5.0, cfg["mat"], cfg["h2_embrittlement"])
-        assert np.isfinite(rate)
+    def test_rate_finite(self):
+        assert np.isfinite(ha_fcg_rate(50.0, 20.0, 0.9))
 
-    def test_rate_non_negative(self, cfg):
+    def test_rate_non_negative(self):
         for dK in [0, 1, 10, 50]:
-            for c in [0, 0.1, 1.0, 10.0]:
-                r = ha_fcg_rate(dK, c, cfg["mat"], cfg["h2_embrittlement"])
-                assert r >= 0
+            for p in [0, 0.1, 7.0, 20.0]:
+                assert ha_fcg_rate(dK, p, 0.5) >= 0
 
-    def test_negative_dK_zero_rate(self, cfg):
-        assert ha_fcg_rate(-5.0, 0.5, cfg["mat"], cfg["h2_embrittlement"]) == 0.0
+    def test_negative_dK_zero_rate(self):
+        assert ha_fcg_rate(-5.0, 7.0, 0.5) == 0.0
 
-    def test_paris_exponent_effect(self):
-        """Higher m means stronger dK dependence."""
-        from ha_fcg import ha_fcg_rate
-        mat_lo = MaterialProps(C_paris_air=3e-12, m_paris_air=2.5,
-            SMYS_MPa=358, SMTS_MPa=455, youngs_modulus_GPa=207,
-            poissons_ratio=0.3, density_kg_m3=7850,
-            K_IC_air_base_MPa_sqrtm=120, K_th_air_base_MPa_sqrtm=6,
-            K_IC_air_seam_MPa_sqrtm=60, K_th_air_seam_MPa_sqrtm=3.5)
-        mat_hi = MaterialProps(C_paris_air=3e-12, m_paris_air=3.5,
-            SMYS_MPa=358, SMTS_MPa=455, youngs_modulus_GPa=207,
-            poissons_ratio=0.3, density_kg_m3=7850,
-            K_IC_air_base_MPa_sqrtm=120, K_th_air_base_MPa_sqrtm=6,
-            K_IC_air_seam_MPa_sqrtm=60, K_th_air_seam_MPa_sqrtm=3.5)
-        he = HydrogenEmbrittlement()
-        r_lo = ha_fcg_rate(20.0, 0.0, mat_lo, he)
-        r_hi = ha_fcg_rate(20.0, 0.0, mat_hi, he)
-        assert r_hi > r_lo
+    def test_below_dKa_is_the_air_curve(self):
+        assert ha_fcg_rate(5.0, 7.0, 0.5) == ha_fcg_rate(5.0, 0.0, 0.5)
 
-    def test_enhancement_bounded_in_rate(self, cfg):
-        mat, he = cfg["mat"], cfg["h2_embrittlement"]
-        r_air = ha_fcg_rate(10.0, 0.0, mat, he)
-        r_max_h = ha_fcg_rate(10.0, 1e10, mat, he)
-        assert r_max_h <= r_air * he.max_enhancement + 1e-30
+    def test_outside_limits_is_flagged(self, cfg, tiny_sim):
+        """30 MPa exceeds the printed P_H limit, and K_max passes 40 before failure."""
+        ops = OperatingConditions(p_H2_MPa=30.0, p_min_MPa=15.0, p_max_MPa=30.0,
+            R_ratio=0.5, cycles_per_year=365, T_K=298.15, design_factor_b3112=0.5)
+        r = run_life_prediction(cfg["geom"], cfg["mat"], cfg["h2_transport"],
+            cfg["h2_embrittlement"], cfg["pit"], ops, tiny_sim)
+        assert "p_H2 > 20.7 MPa" in r.curve_limits_exceeded
 
 
 # ============================================================
@@ -870,8 +848,7 @@ class TestLifeEdgeCases:
             SMYS_MPa=358, SMTS_MPa=455, youngs_modulus_GPa=207,
             poissons_ratio=0.3, density_kg_m3=7850,
             K_IC_air_base_MPa_sqrtm=500, K_th_air_base_MPa_sqrtm=6,
-            K_IC_air_seam_MPa_sqrtm=500, K_th_air_seam_MPa_sqrtm=3.5,
-            C_paris_air=3e-12, m_paris_air=3.0)
+            K_IC_air_seam_MPa_sqrtm=500, K_th_air_seam_MPa_sqrtm=3.5)
         r = run_life_prediction(cfg["geom"], mat, cfg["h2_transport"],
             cfg["h2_embrittlement"], cfg["pit"], cfg["ops"], tiny_sim,
             pit_depth_override=0.5e-3)
@@ -891,8 +868,7 @@ class TestLifeEdgeCases:
             SMYS_MPa=358, SMTS_MPa=455, youngs_modulus_GPa=207,
             poissons_ratio=0.3, density_kg_m3=7850,
             K_IC_air_base_MPa_sqrtm=500, K_th_air_base_MPa_sqrtm=1.0,
-            K_IC_air_seam_MPa_sqrtm=500, K_th_air_seam_MPa_sqrtm=1.0,
-            C_paris_air=3e-10, m_paris_air=3.0)  # fast growth
+            K_IC_air_seam_MPa_sqrtm=500, K_th_air_seam_MPa_sqrtm=1.0)
         sim = SimControl(n_wall_nodes=10, dt_diffusion_s=1000, max_cycles=500_000,
             da_increment_m=1e-5, n_mc_samples=10, mc_seed=42,
             n_lhs_samples=10, lhs_seed=7)
@@ -1253,7 +1229,8 @@ class TestSeamFactorIsLive:
         assert r.params.shape == (8, 5)
 
     def test_lhs_cap_clears_default_life_and_flags_censoring(self, cfg, monkeypatch):
-        """The default case fails at 101,801 cycles (279 yr). At the old LHS cap of
+        """The default case fails at 25,351 cycles (69 yr; confirmed by
+        the independent integral in TestPublishedHydrogenFCG). At the old LHS cap of
         100,000 cycles 723 of 2,000 runs were censored around it, and rho and the
         surrogate were fitted to the capped value. The cap must clear the default
         life by a wide margin, and runs with no failure must be flagged."""
@@ -1275,7 +1252,7 @@ class TestSeamFactorIsLive:
         monkeypatch.setattr(mc, "run_life_prediction", stub)
         r = mc.run_lhs_sweep(cfg["geom"], cfg["mat"], cfg["h2_transport"],
                              cfg["h2_embrittlement"], cfg["pit"], cfg["ops"], cfg["sim"])
-        assert min(caps) >= 5 * 101_801
+        assert min(caps) >= 5 * 25_351
         assert r.censored.all()
 
 
@@ -1407,6 +1384,58 @@ class TestSurrogateKeepsImmediateFailures:
         y = np.concatenate([np.zeros(10), np.linspace(1.0, 30.0, 30)])
         r = train_surrogate(X, y, list("abcd"))
         assert len(r.y_test) == 8
+
+
+# ============================================================
+class TestPublishedHydrogenFCG:
+
+    def test_design_curve_value(self):
+        """PVP2024-122529, Table 2 at P_H = 20 MPa, R = 0.5, dK = 10, by hand:
+        3.5e-14 * (1.215 / 0.5) * 10^6.5 * 0.071 * 20^0.51 = 8.80e-8 m/cycle.
+        The plotted point at dK = 10 in Fig. 6 of the same paper reads about 9e-8
+        (read from the log axis, not a tabulated value)."""
+        assert ha_fcg_rate(10.0, 20.0, 0.5) == pytest.approx(8.80e-8, rel=1e-3)
+
+    def test_default_life_from_source_equations(self, cfg):
+        """Independent integral N = int da / (da/dN) with the Table 2 constants
+        written out here. P_H = 7, R = 0.5; C_H from the steady linear profile."""
+        from scipy.integrate import quad
+        from scipy.optimize import brentq
+        t, C0 = 6.35e-3, 0.08 * np.sqrt(7.0)
+        a0 = 5.0e-5 * 2.0 * np.sqrt(67.0)
+        dKa = (8.6 - 1.5 + 7.9 * 0.25 - 9.4 * 0.125) * 7.0 ** -0.15
+        dKc = (21.66 + 5.0 - 3.7 * 0.25) * 7.0 ** -0.18
+
+        def K(stress, a):
+            return 1.12 * np.sqrt(1 / np.cos(np.pi * a / (2 * t))) * stress * np.sqrt(np.pi * a)
+
+        def cycles_per_metre(a):
+            dK = K(140.0, a)
+            if dK < dKa:
+                return 1 / (3.8e-12 * (2.88 / 2.38) ** 3.07 * dK ** 3.07)
+            if dK < dKc:
+                return 1 / (3.5e-14 * 2.43 * dK ** 6.5 * 0.071 * 7.0 ** 0.51)
+            return 1 / (1.5e-11 * 4.0 * dK ** 3.66)
+
+        af = brentq(lambda a: K(280.0, a) - 60.0 * np.exp(-0.8 * C0 * (1 - a / t)), a0, 0.9 * t)
+        ac = [brentq(lambda a: K(140.0, a) - x, 1e-6, 0.9 * t) for x in (dKa, dKc)]
+        N = quad(cycles_per_metre, a0, af, points=[x for x in ac if a0 < x < af])[0]
+
+        r = run_life_prediction(cfg["geom"], cfg["mat"], cfg["h2_transport"],
+            cfg["h2_embrittlement"], cfg["pit"], cfg["ops"], cfg["sim"])
+        assert r.failure_cycle == pytest.approx(N, rel=0.01)
+        assert "K_max >= 40 MPa*sqrt(m)" in r.curve_limits_exceeded
+
+    def test_design_curve_bounds_the_nist_x52_fits(self):
+        """Independent data: NIST fits at 5.51 MPa, R = 0.5 (published_data.py).
+        The design curve must not fall below them for dK 5 to 20."""
+        sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "validation"))
+        import published_data as pub
+        # NIST X52 Vintage at dK = 10, by hand: 8.849e-6 mm/cycle
+        assert pub.nist_h2(10.0) == pytest.approx(8.849e-9, rel=2e-3)
+        for dK in np.geomspace(5, 20, 50):
+            for steel in ("Vintage", "New"):
+                assert ha_fcg_rate(dK, pub.NIST_P_MPA, 0.5) > pub.nist_h2(dK, steel)
 
 
 # ============================================================

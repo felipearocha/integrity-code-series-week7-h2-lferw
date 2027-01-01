@@ -57,9 +57,6 @@ class MaterialProps:
     K_IC_air_seam_MPa_sqrtm: float = 60.0    # [ASSUMED] LF-ERW seam, significantly lower
     K_th_air_seam_MPa_sqrtm: float = 3.5     # [ASSUMED] LF-ERW seam threshold
 
-    # Paris law in air (da/dN in m/cycle, dK in MPa*sqrt(m))
-    C_paris_air: float = 3.0e-12     # [ASSUMED] typical ferritic steel
-    m_paris_air: float = 3.0         # well-established exponent range
 
 
 # ============================================================
@@ -107,12 +104,8 @@ class HydrogenEmbrittlement:
     K_IC_min_MPa_sqrtm: float = 20.0  # [ASSUMED] even fully embrittled steel has residual K_IC
     K_th_min_MPa_sqrtm: float = 1.5   # [ASSUMED] minimum threshold
 
-    # HA-FCG enhancement: da/dN = C_air * dK^m * [1 + alpha_H * (C_H/C_ref)^beta_H]
-    alpha_H: float = 15.0            # [ASSUMED] hydrogen acceleration prefactor
-    beta_H: float = 0.7              # [ASSUMED] sublinear dependence on concentration
-
-    # Maximum enhancement cap (physical limit)
-    max_enhancement: float = 50.0     # [ASSUMED] da/dN_H2 <= 50 * da/dN_air
+    # Crack growth has no parameters here: ha_fcg.ha_fcg_rate is the published
+    # design curve (San Marchi et al. 2024, PVP2024-122529, Table 2).
 
 
 # ============================================================
