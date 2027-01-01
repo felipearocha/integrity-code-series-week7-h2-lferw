@@ -351,13 +351,13 @@ def run_lhs_sweep(
     )
 
 
-def run_life_grid(geom, mat, h2t, he, pit, ops, sim, n_grid=40, max_years=151.0,
+def run_life_grid(geom, mat, h2t, he, pit, ops, sim, n_grid=40, max_years=300.0,
                   workers=1):
     """
     Physics-solver life on a regular p_H2 [3, 10] MPa x pit depth [0.5, 3.0] mm
     grid (the LHS ranges), every other input at its default and R that of the
-    configured pressure cycle. Runs stop at max_years, just above the top of
-    the map's colour scale.
+    configured pressure cycle. Runs stop at max_years, well above the top of
+    the map's colour scale, so the top contour is not bent by the cap.
 
     Returns (p_MPa, depth_m, life_years) with life_years[i_depth, j_pressure].
     """

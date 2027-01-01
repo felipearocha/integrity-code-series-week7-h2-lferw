@@ -317,7 +317,7 @@ def plot_iso_risk_contour(p_MPa, depth_m, life_years,
     Filled contour of remaining life over hydrogen pressure and initial pit
     depth, from physics-solver runs on a regular grid
     (monte_carlo.run_life_grid). life_years has shape (len(depth_m),
-    len(p_MPa)); runs that reach the grid cap sit just above the colour scale.
+    len(p_MPa)); runs that reach the grid cap sit above the colour scale.
     """
     _apply_style()
     PI, AI_mm = np.meshgrid(p_MPa, np.asarray(depth_m) * 1000.0)

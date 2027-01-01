@@ -1,6 +1,6 @@
 """
 INTEGRITY CODE SERIES -- Week 7
-Comprehensive Test Suite: 196 tests
+Comprehensive Test Suite: 197 tests
 
 Categories:
     A. Configuration and parameter validation (18)
@@ -19,7 +19,7 @@ Categories:
     N. Life prediction edge cases (8)
     O. LHS sampling (6)
     P. Monte Carlo (6)
-    Q. ML surrogate (8)
+    Q. ML surrogate (9)
     R. Cybersecurity (10)
     S. Integration: full chain (6)
     T. Regression: locked baselines (4)
@@ -991,7 +991,7 @@ class TestMonteCarlo:
 
 
 # ============================================================
-# Q. ML SURROGATE (8 tests)
+# Q. ML SURROGATE (9 tests)
 # ============================================================
 class TestSurrogate:
     def test_trains(self):
