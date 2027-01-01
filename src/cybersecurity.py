@@ -134,7 +134,7 @@ STRIDE_THREATS = [
 # PARAMETER BOUNDS CHECKER
 # ============================================================
 PARAMETER_BOUNDS = {
-    "p_H2_MPa": (0.1, 20.0),
+    "p_H2_MPa": (0.1, 20.7),      # design-curve limit, PVP2024-122529
     "pit_depth_m": (0.0, 0.01),           # 0 to 10 mm
     "D_L_m2s": (1.0e-12, 1.0e-8),
     "sieverts_constant": (0.001, 1.0),

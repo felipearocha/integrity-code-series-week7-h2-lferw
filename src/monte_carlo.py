@@ -34,9 +34,8 @@ from config import (
 from hydrogen_diffusion import solve_diffusion
 from ha_fcg import run_life_prediction, cycles_to_years
 
-# LHS cycle cap: 1,000,000 cycles is 2,740 years at one cycle a day, ten times the
-# default-case life (279 yr). At the old 100,000 cycles (274 yr) 723 of 2,000 runs
-# were censored, including the region around the default case.
+# LHS cycle cap: 1,000,000 cycles is 2,740 years at one cycle a day, about forty
+# times the default-case life (69 yr).
 LHS_MAX_CYCLES = 1_000_000
 
 
@@ -198,8 +197,6 @@ def run_monte_carlo(
             K_th_air_base_MPa_sqrtm=mat.K_th_air_base_MPa_sqrtm,
             K_IC_air_seam_MPa_sqrtm=K_IC_values[i],
             K_th_air_seam_MPa_sqrtm=mat.K_th_air_seam_MPa_sqrtm,
-            C_paris_air=mat.C_paris_air,
-            m_paris_air=mat.m_paris_air,
         )
         jobs.append((geom, mat_i, h2t_i, he, pit, ops, sim_fast,
                      pit_depths[i], aspect_ratios[i]))
@@ -322,8 +319,6 @@ def run_lhs_sweep(
             K_th_air_base_MPa_sqrtm=mat.K_th_air_base_MPa_sqrtm,
             K_IC_air_seam_MPa_sqrtm=params[i, 3],
             K_th_air_seam_MPa_sqrtm=mat.K_th_air_seam_MPa_sqrtm,
-            C_paris_air=mat.C_paris_air,
-            m_paris_air=mat.m_paris_air,
         )
         jobs.append((geom, mat_i, h2t_i, he, pit, ops_i, sim_fast,
                      params[i, 1], params[i, 4]))
