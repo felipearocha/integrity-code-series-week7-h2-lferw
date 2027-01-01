@@ -1,6 +1,6 @@
 """
 INTEGRITY CODE SERIES -- Week 7
-Comprehensive Test Suite: 192 tests
+Comprehensive Test Suite: 193 tests
 
 Categories:
     A. Configuration and parameter validation (18)
@@ -1394,6 +1394,19 @@ class TestVisualization:
         p = str(tmp_path / "assets" / "test.gif")
         generate_gif(diff, life, cfg["geom"], save_path=p, n_frames=5, fps=2)
         assert os.path.exists(p) and os.path.getsize(p) > 1000
+
+
+# ============================================================
+class TestSurrogateKeepsImmediateFailures:
+
+    def test_zero_life_runs_are_not_dropped(self):
+        """Fracture at cycle 0 gives a life of 0 yr. 30 positive + 10 zero lives
+        is 40 samples, so a 20% hold-out is 8; dropping the zeros gave 6."""
+        from ml_surrogate import train_surrogate
+        X = np.random.RandomState(0).random((40, 4))
+        y = np.concatenate([np.zeros(10), np.linspace(1.0, 30.0, 30)])
+        r = train_surrogate(X, y, list("abcd"))
+        assert len(r.y_test) == 8
 
 
 # ============================================================

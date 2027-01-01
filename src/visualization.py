@@ -268,7 +268,8 @@ def plot_surrogate_parity(surrogate_result, save_path="assets/surrogate_parity.p
     fig.subplots_adjust(wspace=0.35)
 
     yt = surrogate_result.y_test; yp = surrogate_result.y_pred_test
-    lm = max(yt.max(), yp.max()) * 1.08; lims = [0, lm]
+    lm = max(yt.max(), yp.max()) * 1.08
+    lims = [min(0.0, yp.min() * 1.5), lm]  # GBR can predict below zero; show it
 
     ax1.scatter(yt, yp, s=14, c=_STL, alpha=0.45, edgecolors="none", zorder=3)
     ax1.plot(lims, lims, color=_CHAR, lw=0.6, ls="--", zorder=2)

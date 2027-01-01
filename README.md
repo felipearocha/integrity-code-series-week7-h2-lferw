@@ -4,7 +4,7 @@
 [![CI](https://github.com/felipearocha/integrity-code-series-week7-h2-lferw/actions/workflows/ci.yml/badge.svg)](https://github.com/felipearocha/integrity-code-series-week7-h2-lferw/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Tests: 192 passing](https://img.shields.io/badge/tests-192%20passing-brightgreen.svg)](tests)
+[![Tests: 193 passing](https://img.shields.io/badge/tests-193%20passing-brightgreen.svg)](tests)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20172481.svg)](https://doi.org/10.5281/zenodo.20172481)
 
 ---
@@ -26,7 +26,7 @@ From `python run_all.py`, with the default [ASSUMED] parameters. These are model
 | Default case, 0.82 mm pit, 7 MPa | Fracture at 101,801 cycles (279 years) |
 | Monte Carlo, 10,000 samples | P5 = 47 yr, P50 = 189 yr, P95 = 431 yr |
 | Fraction of samples below 10 yr | 0.8% |
-| Surrogate on held-out LHS runs that fail before the cap | R² = 0.993, MAE = 19.0 yr |
+| Surrogate on held-out LHS runs that fail before the cap | R² = 0.994, MAE = 15.0 yr |
 
 | LHS parameter (2,000 samples) | Spearman rho |
 |-------------------------------|--------------|
@@ -36,7 +36,7 @@ From `python run_all.py`, with the default [ASSUMED] parameters. These are model
 | Aspect ratio c/a | +0.02 |
 | Diffusivity D_L | 0.00 |
 
-The LHS sweep runs to 1,000,000 cycles (2,740 years). 43 of the 2,000 runs (2.2%) reach that cap without failing. They tie at the cap in the Spearman ranks, above every failure, and are left out of the surrogate.
+The LHS sweep runs to 1,000,000 cycles (2,740 years). 43 of the 2,000 runs (2.2%) reach that cap without failing. They tie at the cap in the Spearman ranks, above every failure, and are left out of the surrogate. Another 52 runs (2.6%) fracture at the first cycle (life 0); the surrogate is trained and tested with them. On the held-out ones it predicts between -16 and +0.2 years, so a value at or below zero means immediate fracture.
 
 Pressure dominates through the stress. Diffusivity has no influence: the wall reaches its steady hydrogen profile within days, while crack growth takes decades.
 
@@ -132,7 +132,7 @@ integrity-code-series-week7-h2-lferw/
         cybersecurity.py             # STRIDE, audit chain, sensor integrity
         visualization.py             # All plots + animated GIF
     tests/
-        test_suite.py                # 192 tests
+        test_suite.py                # 193 tests
     docs/
         equations.html               # Rendered (MathJax) governing equations
     assets/                          # Generated visuals

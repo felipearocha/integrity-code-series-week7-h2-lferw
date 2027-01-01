@@ -71,8 +71,8 @@ def train_surrogate(
     -------
     SurrogateResult
     """
-    # Filter out error cases
-    valid = y > 0
+    # A life of 0 is a result (fracture at the first cycle), not an error
+    valid = y >= 0
     X_valid = X[valid]
     y_valid = y[valid]
 
