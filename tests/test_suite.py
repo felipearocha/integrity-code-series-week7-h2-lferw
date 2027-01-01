@@ -1,6 +1,6 @@
 """
 INTEGRITY CODE SERIES -- Week 7
-Comprehensive Test Suite: 196 tests
+Comprehensive Test Suite: 197 tests
 
 Categories:
     A. Configuration and parameter validation (18)
@@ -19,7 +19,7 @@ Categories:
     N. Life prediction edge cases (8)
     O. LHS sampling (6)
     P. Monte Carlo (6)
-    Q. ML surrogate (8)
+    Q. ML surrogate (9)
     R. Cybersecurity (10)
     S. Integration: full chain (6)
     T. Regression: locked baselines (4)
@@ -991,7 +991,7 @@ class TestMonteCarlo:
 
 
 # ============================================================
-# Q. ML SURROGATE (8 tests)
+# Q. ML SURROGATE (9 tests)
 # ============================================================
 class TestSurrogate:
     def test_trains(self):
@@ -1012,10 +1012,30 @@ class TestSurrogate:
 
     def test_ranking_validation(self):
         from ml_surrogate import validate_feature_ranking
-        imp = {"K_IC_seam":0.4, "pit_depth_m":0.25, "p_H2_MPa":0.15,
-               "D_L_m2s":0.1, "f_seam":0.05, "aspect_ratio":0.05}
+        imp = {"p_H2_MPa":0.6, "pit_depth_m":0.3, "K_IC_seam":0.05,
+               "D_L_m2s":0.03, "aspect_ratio":0.02}
+        assert set(validate_feature_ranking(imp).values()) == {"OK"}
+        imp["K_IC_seam"], imp["pit_depth_m"] = 0.3, 0.05
         r = validate_feature_ranking(imp)
-        assert r["K_IC_seam"] == "OK"
+        assert r["K_IC_seam"].startswith("FLAG")
+        assert r["pit_depth_m"].startswith("FLAG")
+
+    def test_life_grid_is_the_solver(self):
+        """Grid corner = a direct solver run at 10 MPa, 3.0 mm, R = 3.5/7."""
+        from dataclasses import replace
+        from monte_carlo import run_life_grid
+        c = default_config()
+        args = [c[k] for k in ("geom", "mat", "h2_transport", "h2_embrittlement",
+                               "pit", "ops", "sim")]
+        p, depth, life = run_life_grid(*args, n_grid=2, max_years=2.0)
+        geom, mat, h2t, he, pit, ops, sim = args
+        direct = run_life_prediction(
+            geom, mat, h2t, he, pit,
+            replace(ops, p_H2_MPa=10.0, p_max_MPa=10.0, p_min_MPa=5.0),
+            replace(sim, max_cycles=730), pit_depth_override=3.0e-3)
+        assert (p[-1], depth[-1]) == (10.0, 3.0e-3)
+        assert life[1, 1] == direct.failure_cycle / 365.0
+        assert life[0, 0] == 2.0  # 3 MPa, 0.5 mm: held at the cap
 
     def test_save_load(self, tmp_path):
         from ml_surrogate import train_surrogate, save_surrogate, load_surrogate

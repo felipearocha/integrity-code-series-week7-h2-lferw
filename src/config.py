@@ -121,12 +121,15 @@ class PitGrowth:
     # Pit growth rate constant (m/year^n)
     # CALIBRATION NOTE: k_pit=2e-4 with f_seam=3.0 produces 4.9 mm pit after 67 years,
     # which is 77% of wall thickness and causes immediate failure even in air.
-    # Reduced to k_pit=5e-5 (moderate external corrosion with CP partially effective)
+    # Reduced to k_pit=5e-5 (moderate corrosion)
     # and f_seam=2.0 (moderate seam preferential attack, not worst-case).
     # This produces ~0.82 mm pit after 67 years (13% wall), physically consistent
     # with a pipe that survived decades of NG service without rupture.
     # Monte Carlo samples the full range including worst-case.
-    k_pit_m: float = 5.0e-5          # [ASSUMED] moderate corrosion with partial CP
+    # FLAW LOCATION: the flaw is treated as INTERNAL and gas-wetted. The growth
+    # law takes the hydrogen gas pressure as input and hydrogen enters at the
+    # inner wall. An external flaw would not see that gas-side environment.
+    k_pit_m: float = 5.0e-5          # [ASSUMED] moderate corrosion, internal flaw
     n_pit: float = 0.5               # [ASSUMED] diffusion-limited pit growth exponent
 
     # ERW seam enhancement factor (selective seam corrosion)

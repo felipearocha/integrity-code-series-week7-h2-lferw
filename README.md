@@ -4,7 +4,7 @@
 [![CI](https://github.com/felipearocha/integrity-code-series-week7-h2-lferw/actions/workflows/ci.yml/badge.svg)](https://github.com/felipearocha/integrity-code-series-week7-h2-lferw/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Tests: 196 passing](https://img.shields.io/badge/tests-196%20passing-brightgreen.svg)](tests)
+[![Tests: 197 passing](https://img.shields.io/badge/tests-197%20passing-brightgreen.svg)](tests)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20172481.svg)](https://doi.org/10.5281/zenodo.20172481)
 
 ---
@@ -40,7 +40,7 @@ The crack growth law is a published **design curve, an upper bound** on laborato
 
 The LHS sweep runs to 1,000,000 cycles (2,740 years). 59 of the 2,000 runs (3.0%) reach that cap without failing. They tie at the cap in the Spearman ranks, above every failure, and are left out of the surrogate. Another 52 runs (2.6%) fracture at the first cycle (life 0); the surrogate is trained and tested with them.
 
-**The surrogate is not a life predictor.** The R² is carried by the long lives. The mean absolute error is 1.1 yr for held-out lives below 10 yr, 5.7 yr from 10 to 100 yr and 48 yr above 100 yr. On the 12 held-out runs with life 0 it predicts -2.4 to +1.1 years, and 26 held-out runs with a positive life are predicted at or below zero. The iso-risk map is drawn from the surrogate; its narrow spikes and loops are surrogate artefacts.
+**The surrogate is not a life predictor.** The R² is carried by the long lives. The mean absolute error is 1.1 yr for held-out lives below 10 yr, 5.7 yr from 10 to 100 yr and 48 yr above 100 yr. On the 12 held-out runs with life 0 it predicts -2.4 to +1.1 years, and 26 held-out runs with a positive life are predicted at or below zero. The [iso-risk map](assets/iso_risk_contour.png) does not use the surrogate: it is the physics solver on a regular 40 x 40 grid of hydrogen pressure (3 to 10 MPa, steps of 0.18 MPa) by initial pit depth (0.5 to 3.0 mm, steps of 0.064 mm), with every other input at its default and runs stopped at 300 years. Contours are interpolated between grid points. Above 8.95 MPa the map is above yield (see [Limitations](#limitations)).
 
 Monte Carlo and LHS runs are not individually flagged against the design-curve limits; any run whose degraded K_IC exceeds 40 MPa√m ends outside the K_max limit.
 
@@ -56,7 +56,7 @@ The fracture life above is not a safe life: see the FAD note in [Limitations](#l
 
 **Verification, not validation, for the crack growth law itself.** `ha_fcg_rate` is the published design curve (term 4 below), so agreement with that curve only shows that it was typed in correctly. A test reproduces it at one point by hand: $8.8\times10^{-8}$ m/cycle at 20 MPa, R = 0.5, ΔK = 10, against about $9\times10^{-8}$ read from Fig. 6 of the source (an axis reading; the paper tabulates no rates).
 
-**Independent comparison.** NIST fitted measured API 5L X52 data separately. Ratio of the design curve to each fit at the fit's conditions (5.51 MPa H2, R = 0.5), ΔK 5 to 20 MPa√m:
+**Consistency check against NIST X52 fits, not a validation of life prediction.** The design curve is an upper bound, so lying above fits to measured data is expected by construction. NIST fitted measured API 5L X52 data separately. Ratio of the design curve to each fit at the fit's conditions (5.51 MPa H2, R = 0.5), ΔK 5 to 20 MPa√m:
 
 | NIST fit | ΔK 5 | ΔK 8 | ΔK 10 | ΔK 15 | ΔK 20 | Min | Median (log-spaced) | Max |
 |---|---|---|---|---|---|---|---|---|
@@ -167,7 +167,7 @@ a_{th} = \frac{1}{\pi}\left(\frac{K_{th}}{F\,\Delta\sigma}\right)^{2}, \qquad F 
 g(P) = 0.071\,P_H^{0.51},\qquad \Delta K_a = (8.6-3.0R+7.9R^2-9.4R^3)\,P_H^{-0.15},\qquad \Delta K_c = (21.66+10R-3.7R^2)\,P_H^{-0.18}
 ```
 
-$da/dN$ is in m/cycle, $\Delta K$ in MPa√m, $P_H$ the hydrogen partial pressure in MPa and $R$ the ratio $K_{\min}/K_{\max}$. It is a **design (upper-bound) curve**. Printed limits: $P_H \le 20.7$ MPa, $K_{\max} < 40$ MPa√m and tensile strength below 915 MPa. The code evaluates the equations outside them and flags the result (`LifeResult.curve_limits_exceeded`, printed by `run_all.py`).
+$da/dN$ is in m/cycle, $\Delta K$ in MPa√m, $P_H$ the hydrogen partial pressure in MPa and $R$ the ratio $K_{\min}/K_{\max}$. Here $R = p_{\min}/p_{\max} = 3.5/7 = 0.5$, from the configured pressure cycle (the minimum pressure is [ASSUMED]); the LHS sweep and the iso-risk grid keep that ratio as pressure varies. It is a **design (upper-bound) curve**. Printed limits: $P_H \le 20.7$ MPa, $K_{\max} < 40$ MPa√m and tensile strength below 915 MPa. The code evaluates the equations outside them and flags the result (`LifeResult.curve_limits_exceeded`, printed by `run_all.py`).
 
 The stress intensity is $K = F\,\sigma\sqrt{\pi a}$ with
 
@@ -209,7 +209,7 @@ integrity-code-series-week7-h2-lferw/
         compare_ha_fcg.py            # Design curve vs NIST fits, figure
         convergence.py               # Step-size study of the base-case life
     tests/
-        test_suite.py                # 196 tests
+        test_suite.py                # 197 tests
     docs/
         equations.html               # Rendered (MathJax) governing equations
     assets/                          # Generated visuals
@@ -231,7 +231,7 @@ python -m pytest tests/ -v
 python run_all.py --quick
 
 # 4. Full run: 10,000 MC + 2,000 LHS samples, regenerates assets/ (all cores by default;
-#    about 75 minutes with --workers 4)
+#    about 65 minutes with --workers 4)
 python run_all.py
 ```
 
@@ -256,7 +256,7 @@ All parameters flagged [ASSUMED] in config.py. Critical ones:
 - **No trapping.** Only lattice diffusion is solved. `E_trap_kJmol` is a stored value that no equation uses.
 - **Aspect ratio has no effect.** The growth-stage stress intensity does not depend on $c/a$. In the pit-to-crack check the Murakami criterion can only be met before the threshold-depth criterion when $c/a > (2/\pi)(1.12/0.65)^4 \approx 5.6$, above the sampled values, so the +0.02 Spearman rho is sampling noise.
 - **Dissolved hydrogen does not drive crack growth.** The growth law uses the gas pressure. The calculated concentration enters only through $K_{IC}$ and $K_{th}$. It is read from the uncracked wall at depth $a$; giving the tip $C_0$ instead changes the default life from 25,351 to 25,317 cycles.
-- **Flaw location.** The flaw is taken on the inner (hydrogen) side. An external pit, which the external-corrosion comment on `k_pit_m` in `config.py` suggests, is not what this geometry computes.
+- **Flaw location.** The flaw is treated as internal and gas-wetted: hydrogen enters at the inner wall and the growth law takes the gas pressure as input. An external flaw would not see the gas-side hydrogen environment assumed by the growth law, so these results do not apply to external pits. The pit-growth constants are [ASSUMED] and are not calibrated to internal corrosion data.
 - **The sweep goes above yield.** Barlow hoop stress exceeds SMYS above 8.95 MPa; 300 of the 2,000 LHS runs sit there, outside the range of linear-elastic fracture mechanics.
 - **The default case runs above the MAOP.** 7 MPa is 78% of SMYS and 2.9 times the placeholder MAOP of 2.42 MPa. It is a stress case, not a proposed operating point.
 - **Pits do not grow in hydrogen service.** Pit depth is fixed at conversion; only a crack grows.

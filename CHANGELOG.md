@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 The Fixed entries and the Changed entry about Limitations quote results computed with the earlier crack growth law. Current results are in the first entry below.
 
 ### Changed
+- The iso-risk map is computed with the physics solver on a 40 x 40 grid of pressure x pit depth, no longer with the GBR surrogate, whose staircases and spikes were artefacts.
+- The surrogate feature-ranking check expects hydrogen pressure and pit depth as the two leading inputs (it expected K_IC in the top three).
+- Monte Carlo CDF figure: percentiles moved to a legend, one decimal under 10 yr.
+- The LHS sweep takes R from the configured pressure cycle instead of repeating 0.5 (same value, same results).
+- The flaw is stated to be internal and gas-wetted; the NIST comparison is described as a consistency check.
 - **Crack growth law replaced.** The assumed single-slope law (3e-12 dK^3 times a hydrogen factor) is now the pressure-dependent design curve of San Marchi et al. 2024 (PVP2024-122529, Table 2), an upper bound. `C_paris_air`, `m_paris_air`, `alpha_H`, `beta_H`, `max_enhancement` and `hydrogen_enhancement_factor` are removed; `ha_fcg_rate` now takes (dK, p_H2, R). Default-case life 101,801 -> 25,351 cycles (279 -> 69 yr). Monte Carlo P5/P50/P95 47/189/431 -> 1.4/25/259 yr; below 10 yr 0.8% -> 28.4%. Spearman: p_H2 -0.86 -> -0.81, pit depth -0.46 -> -0.54, K_IC +0.11 -> +0.05. Surrogate R^2 0.994 -> 0.993, MAE 15.0 -> 14.8 yr. FAD exit about 60,000 -> 22,614 cycles. MAOP unchanged (2.42 MPa). All figures regenerated.
 - Results outside the printed limits of the curve (p_H2, K_max, tensile strength) are flagged; the `p_H2_MPa` upper bound in `cybersecurity.py` is 20.0 -> 20.7.
 - `run_all.py --workers N` (default: all cores).

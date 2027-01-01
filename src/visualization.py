@@ -175,9 +175,10 @@ def plot_monte_carlo_cdf(mc_result, save_path="assets/mc_cdf.png"):
     for pv, lb, cl in [(mc_result.percentile_5, "P$_5$", _DRED),
                        (mc_result.percentile_50, "P$_{50}$", _ORNG),
                        (mc_result.percentile_95, "P$_{95}$", _TEAL)]:
-        ax1.axvline(pv, color=cl, ls="--", lw=0.7)
-        ax1.text(pv + max_life*0.01, 0.15, f"{lb} = {pv:.0f} yr",
-                 fontsize=8, color=cl, rotation=90, va="bottom")
+        # A legend, not text at the line: P5 and P50 can be closer than a label
+        txt = f"{pv:.1f}" if pv < 10 else f"{pv:.0f}"
+        ax1.axvline(pv, color=cl, ls="--", lw=0.7, label=f"{lb} = {txt} yr")
+    ax1.legend(fontsize=8, loc="lower right")
 
     if has_censoring:
         ax1.annotate(f"{frac_censored:.1%} right-censored\n(simulation cap)",
@@ -310,65 +311,22 @@ def plot_surrogate_parity(surrogate_result, save_path="assets/surrogate_parity.p
 # ============================================================
 # 5. ISO-RISK CONTOUR: remaining life vs (p_H2, pit_depth)
 # ============================================================
-def plot_iso_risk_contour(lhs_params, lhs_lives, param_names,
-                          save_path="assets/iso_risk_contour.png",
-                          surrogate_model=None):
+def plot_iso_risk_contour(p_MPa, depth_m, life_years,
+                          save_path="assets/iso_risk_contour.png"):
     """
-    2D filled contour of remaining life as function of the two
-    dominant parameters (p_H2 and pit_depth).
-
-    If a trained surrogate model is provided, predictions are made
-    on a clean 2D grid with other parameters at their median values.
-    This avoids interpolation artifacts from projecting 6D LHS data.
-
-    If no surrogate, falls back to linear griddata (less clean).
+    Filled contour of remaining life over hydrogen pressure and initial pit
+    depth, from physics-solver runs on a regular grid
+    (monte_carlo.run_life_grid). life_years has shape (len(depth_m),
+    len(p_MPa)); runs that reach the grid cap sit above the colour scale.
     """
     _apply_style()
-    from scipy.interpolate import griddata
-
-    idx_p = param_names.index("p_H2_MPa")
-    idx_a = param_names.index("pit_depth_m")
-
-    p_range = (lhs_params[:, idx_p].min(), lhs_params[:, idx_p].max())
-    a_range = (lhs_params[:, idx_a].min(), lhs_params[:, idx_a].max())
-
-    n_grid = 80
-    pi = np.linspace(p_range[0], p_range[1], n_grid)
-    ai = np.linspace(a_range[0], a_range[1], n_grid)
-    PI, AI = np.meshgrid(pi, ai)
-
-    if surrogate_model is not None:
-        # Clean grid: other params at median
-        medians = np.median(lhs_params, axis=0)
-        X_pred = np.zeros((PI.size, len(param_names)))
-        for j in range(len(param_names)):
-            if j == idx_p:
-                X_pred[:, j] = PI.ravel()
-            elif j == idx_a:
-                X_pred[:, j] = AI.ravel()
-            else:
-                X_pred[:, j] = medians[j]
-        LI = surrogate_model.predict(X_pred).reshape(PI.shape)
-        LI = np.clip(LI, 0, None)
-        subtitle = "(other parameters at LHS median, GBR surrogate)"
-    else:
-        # Fallback: linear interpolation of raw data
-        p_vals = lhs_params[:, idx_p]
-        a_vals = lhs_params[:, idx_a]
-        LI = griddata((p_vals, a_vals), lhs_lives, (PI, AI), method="linear")
-        LI_near = griddata((p_vals, a_vals), lhs_lives, (PI, AI), method="nearest")
-        mask = np.isnan(LI)
-        LI[mask] = LI_near[mask]
-        LI = np.clip(LI, 0, None)
-        subtitle = "(projected from 6D LHS, linear interpolation)"
-
-    ai_mm = ai * 1000.0
-    AI_mm = AI * 1000.0
+    PI, AI_mm = np.meshgrid(p_MPa, np.asarray(depth_m) * 1000.0)
+    LI = life_years
 
     fig, ax = plt.subplots(figsize=(8, 5.5))
 
     life_max = min(LI.max(), 150)
-    levels = np.linspace(0, life_max, 25)
+    levels = np.linspace(0, life_max, 31)
     cf = ax.contourf(PI, AI_mm, LI, levels=levels, cmap="RdYlGn", extend="max")
     cb = fig.colorbar(cf, ax=ax, pad=0.02, aspect=30,
                       ticks=np.arange(0, life_max + 1e-9, 25))
@@ -399,7 +357,9 @@ def plot_iso_risk_contour(lhs_params, lhs_lives, param_names,
 
     ax.set_xlabel(r"Hydrogen pressure, $p_{\mathrm{H_2}}$ [MPa]")
     ax.set_ylabel(r"Initial pit depth, $a_{\mathrm{pit}}$ [mm]")
-    ax.set_title("Iso-risk map: remaining life vs. pressure and pit depth", loc="left")
+    ax.set_title("Iso-risk map: remaining life vs. pressure and pit depth\n"
+                 f"physics solver, {len(p_MPa)} x {len(depth_m)} grid, "
+                 "other inputs at their defaults", loc="left")
     ax.minorticks_on()
 
     _ensure_dir(save_path)
