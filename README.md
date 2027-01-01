@@ -4,7 +4,7 @@
 [![CI](https://github.com/felipearocha/integrity-code-series-week7-h2-lferw/actions/workflows/ci.yml/badge.svg)](https://github.com/felipearocha/integrity-code-series-week7-h2-lferw/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Tests: 193 passing](https://img.shields.io/badge/tests-193%20passing-brightgreen.svg)](tests)
+[![Tests: 194 passing](https://img.shields.io/badge/tests-194%20passing-brightgreen.svg)](tests)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20172481.svg)](https://doi.org/10.5281/zenodo.20172481)
 
 ---
@@ -40,11 +40,68 @@ The LHS sweep runs to 1,000,000 cycles (2,740 years). 43 of the 2,000 runs (2.2%
 
 Pressure dominates through the stress. Diffusivity has no influence: the wall reaches its steady hydrogen profile within days, while crack growth takes decades.
 
+All of these use a crack growth law that disagrees with published hydrogen data: see [Validation](#validation).
+
 The fracture life above is not a safe life: see the FAD note in [Limitations](#limitations).
 
 ![Hydrogen concentration through the wall over the first week, and crack depth versus fatigue cycles to fracture](assets/hero_h2_crack.png)
 
 ![Monte Carlo remaining life: CDF with P5, P50 and P95, and histogram with the censored runouts at the cycle cap](assets/mc_cdf.png)
+
+## Validation
+
+The crack growth law (term 4 below) was compared with published gaseous-hydrogen relations at R = 0.5. **It does not agree with them.** The law has one slope (m = 3) times a factor that does not depend on $\Delta K$; the published relations steepen sharply between about 8 and 15 MPa√m. The parameters stay as they were: they are **[ASSUMED]**, and nothing here was tuned.
+
+![Package crack growth law against the published design curve and NIST X52 fits on log-log axes, with the comparison range shaded](assets/validation_ha_fcg.png)
+
+Ratio of package $da/dN$ to published $da/dN$ (above 1: the package grows the crack faster). $C_H$ is the package's Sieverts value at the test pressure. Range 5 to 20 MPa√m.
+
+| Published relation | H2, MPa | ΔK 5 | ΔK 8 | ΔK 10 | ΔK 15 | ΔK 20 | Median, 5 to 20 |
+|---|---|---|---|---|---|---|---|
+| NIST X52 Vintage fit | 5.51 | 4.78 | 3.07 | 1.92 | 0.51 | 0.23 | 1.92 |
+| NIST X52 New fit | 5.51 | 3.48 | 1.31 | 0.69 | 0.23 | 0.14 | 0.69 |
+| Design curve (upper bound) | 5.51 | 2.22 | 0.81 | 0.37 | 0.09 | 0.04 | 0.37 |
+| Design curve (upper bound) | 7.0 | 2.38 | 0.77 | 0.35 | 0.09 | 0.04 | 0.35 |
+
+The largest disagreement is a factor of 24 (0.04 at ΔK = 20, design curve, 7 MPa). Other differences:
+
+- The design curve's low-ΔK branch grows 3.7 times faster at R = 0.7 than at R = 0.1. The package law has no R term.
+- The tests were run at 1 Hz. The package law has no frequency term, and the default case is one cycle per day.
+- The air baseline $3\times10^{-12}\cdot\Delta K^{3}$ is 0.88 to 0.51 times the NIST X52 Vintage air fit between ΔK 5 and 20.
+
+Default case with only the crack growth law replaced (ΔK runs from 8.0 to 28.6 MPa√m, so the last 1 to 8% of the cycles are above the comparison range):
+
+| Crack growth law | Life, cycles | Years |
+|---|---|---|
+| Package (default) | 101,801 | 279 |
+| Design curve, 7 MPa | 25,351 | 69 |
+| NIST X52 New fit, 5.51 MPa rates | 53,107 | 145 |
+| NIST X52 Vintage fit, 5.51 MPa rates | 136,436 | 374 |
+
+So the package life is 4 times the life from the published upper bound. Against the fit to vintage X52 it is shorter, because the over-prediction at low ΔK, where most cycles are spent, outweighs the under-prediction later. Do not read that as agreement.
+
+**Sources.** Amaro, White, Looney, Drexler, Slifka (2018), *J. Pressure Vessel Technol.* 140(2), 021403, [10.1115/1.4038824](https://doi.org/10.1115/1.4038824), Table 2 and Eqs. 5, 6, 10-12 ([NIST copy](https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=919464)). San Marchi, Ronevich, Bortot, Ortolani, Xu, Rana (2024), PVP2024-122529, Table 2 ([OSTI](https://www.osti.gov/servlets/purl/2587558)); it documents the technical basis of ASME B31.12 Code Case 220, and the constants here come from the paper, not from the code text. Constants, units and limits: [`validation/published_data.py`](validation/published_data.py).
+
+**What is and is not validated.** Nothing in this package is validated in the sense of agreeing with test data. The crack growth law was compared with relations fitted to, or bounding, compact-tension data on base metal, and it disagrees. No comparison was made for the ERW seam or bond line, the hydrogen degradation of $K_{IC}$ and $K_{th}$, the Sieverts constant, the pit-to-crack step or R other than 0.5. The pipe-scale life is not validated against any full-scale test.
+
+### Step-size convergence
+
+`run_life_prediction` takes one cycle per step. Repeating its loop with h cycles per step (`validation/convergence.py`):
+
+| Step h, cycles | Life, cycles | Observed order | Error estimate, cycles |
+|---|---|---|---|
+| 1600 | 105,613.7 | | |
+| 800 | 103,700.8 | | |
+| 400 | 102,763.1 | 1.03 | 901.9 |
+| 200 | 102,281.0 | 0.96 | 509.9 |
+| 100 | 102,040.2 | 1.00 | 240.4 |
+
+First order, as expected for forward Euler. The Richardson limit is 101,799.9 cycles; one cycle per step gives 101,800.5 (interpolated), so the step adds no meaningful error to the 101,801 reported.
+
+```bash
+python validation/compare_ha_fcg.py   # ratios, lives and the figure
+python validation/convergence.py      # convergence table
+```
 
 ## Governing Equations
 
@@ -131,8 +188,12 @@ integrity-code-series-week7-h2-lferw/
         ml_surrogate.py              # GBR surrogate, feature ranking
         cybersecurity.py             # STRIDE, audit chain, sensor integrity
         visualization.py             # All plots + animated GIF
+    validation/
+        published_data.py            # Published relations, with sources
+        compare_ha_fcg.py            # Law vs published data, figure
+        convergence.py               # Step-size study of the base-case life
     tests/
-        test_suite.py                # 193 tests
+        test_suite.py                # 194 tests
     docs/
         equations.html               # Rendered (MathJax) governing equations
     assets/                          # Generated visuals
@@ -170,6 +231,7 @@ All parameters flagged [ASSUMED] in config.py. Critical ones:
 
 ## Limitations
 
+- **The crack growth law disagrees with published hydrogen data** by up to a factor of 24 in rate; see [Validation](#validation).
 - **The stress-drift term is zero here.** For the Lamé field $\sigma_r + \sigma_\theta$ is constant through the wall, so $\sigma_h$ is uniform. The term is implemented and tested, but crack-tip stress is not modelled, so stress does not concentrate hydrogen in this package.
 - **No trapping.** Only lattice diffusion is solved. `E_trap_kJmol` is a stored value that no equation uses.
 - **Aspect ratio has no effect.** The growth-stage stress intensity does not depend on $c/a$. In the pit-to-crack check the Murakami criterion can only be met before the threshold-depth criterion when $c/a > (2/\pi)(1.12/0.65)^4 \approx 5.6$, above the sampled values, so the +0.02 Spearman rho is sampling noise.

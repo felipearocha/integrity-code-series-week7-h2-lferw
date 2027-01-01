@@ -1,6 +1,6 @@
 """
 INTEGRITY CODE SERIES -- Week 7
-Comprehensive Test Suite: 193 tests
+Comprehensive Test Suite: 194 tests
 
 Categories:
     A. Configuration and parameter validation (18)
@@ -1407,6 +1407,35 @@ class TestSurrogateKeepsImmediateFailures:
         y = np.concatenate([np.zeros(10), np.linspace(1.0, 30.0, 30)])
         r = train_surrogate(X, y, list("abcd"))
         assert len(r.y_test) == 8
+
+
+# ============================================================
+class TestPublishedHydrogenFCG:
+
+    def test_law_against_published_x52_relations(self, cfg):
+        """Sources and equation numbers: validation/published_data.py."""
+        sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "validation"))
+        import published_data as pub
+
+        # Transcription checks that do not involve the package law.
+        # NIST X52 Vintage at dK = 10, by hand: air 4.502e-6 mm, transient
+        # 4.577e-6, steady 8.621e-5, total 8.849e-6 mm/cycle.
+        assert pub.nist_h2(10.0) == pytest.approx(8.849e-9, rel=2e-3)
+        # The three branches of the design curve must meet at dKa and dKc
+        # (the published closed forms for both are fits: 5% and 2% off).
+        dKa, dKc = pub.design_curve_transitions(7.0)
+        assert pub.design_low(dKa, 7.0) == pytest.approx(pub.design_air(dKa), rel=0.06)
+        assert pub.design_high(dKc) == pytest.approx(pub.design_low(dKc, 7.0), rel=0.03)
+
+        # Measured disagreement, model / published, at dK = 5, 10, 20 and
+        # R = 0.5. This records the finding; it is not an acceptance band.
+        C_7 = sieverts_surface_concentration(cfg["h2_transport"], 7.0)
+        C_551 = sieverts_surface_concentration(cfg["h2_transport"], pub.NIST_P_MPA)
+        for dK, design, vintage in ((5, 2.38, 4.78), (10, 0.353, 1.916), (20, 0.0419, 0.2343)):
+            at_7 = ha_fcg_rate(dK, C_7, cfg["mat"], cfg["h2_embrittlement"])
+            at_551 = ha_fcg_rate(dK, C_551, cfg["mat"], cfg["h2_embrittlement"])
+            assert at_7 / pub.design_curve(dK, 7.0) == pytest.approx(design, rel=0.01)
+            assert at_551 / pub.nist_h2(dK) == pytest.approx(vintage, rel=0.01)
 
 
 # ============================================================
