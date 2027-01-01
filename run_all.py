@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "src
 from config import default_config
 from hydrogen_diffusion import solve_diffusion
 from ha_fcg import run_life_prediction, cycles_to_years
-from monte_carlo import run_monte_carlo, run_lhs_sweep
+from monte_carlo import run_monte_carlo, run_lhs_sweep, run_life_grid
 from ml_surrogate import train_surrogate, validate_feature_ranking
 from visualization import (
     plot_hero_diffusion_crack, plot_monte_carlo_cdf, plot_sensitivity_tornado,
@@ -82,9 +82,9 @@ def main():
     plot_sensitivity_tornado(lhs.spearman_correlations,
                              save_path=os.path.join(out, "sensitivity_tornado.png"))
     plot_surrogate_parity(surr, save_path=os.path.join(out, "surrogate_parity.png"))
-    plot_iso_risk_contour(lhs.params, lhs.remaining_life_years, lhs.param_names,
-                          save_path=os.path.join(out, "iso_risk_contour.png"),
-                          surrogate_model=surr.model)
+    grid = run_life_grid(geom, mat, h2t, he, pit, ops, sim,
+                         n_grid=5 if args.quick else 40, workers=workers)
+    plot_iso_risk_contour(*grid, save_path=os.path.join(out, "iso_risk_contour.png"))
     plot_fad(life, geom, mat, he, ops.p_max_MPa, save_path=os.path.join(out, "fad.png"))
     generate_gif(diff, life, geom, ops=ops,
                  save_path=os.path.join(out, "h2_crack_evolution.gif"))

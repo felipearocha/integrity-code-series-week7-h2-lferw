@@ -120,26 +120,27 @@ def validate_feature_ranking(importances: Dict[str, float]) -> Dict[str, str]:
     """
     Compare surrogate feature ranking against physical expectation.
 
-    Expected top-3: K_IC_seam, pit_depth, p_H2 (in some order).
-    If a physically secondary parameter dominates, flag it.
+    Expected top-2: p_H2 and pit_depth (in some order). They set the stress
+    and the flaw size that drive the growth rate; K_IC, D_L and aspect ratio
+    are secondary. If a secondary parameter dominates, flag it.
 
     Returns dict of parameter: status ('OK' or 'FLAG: ...')
     """
     sorted_features = sorted(importances.items(), key=lambda x: -x[1])
-    top3_names = [f[0] for f in sorted_features[:3]]
+    top2_names = [f[0] for f in sorted_features[:2]]
 
-    expected_top = {"K_IC_seam", "pit_depth_m", "p_H2_MPa"}
+    expected_top = {"pit_depth_m", "p_H2_MPa"}
     result = {}
 
     for name, imp in importances.items():
         if name in expected_top:
-            if name in top3_names:
+            if name in top2_names:
                 result[name] = "OK"
             else:
-                result[name] = f"FLAG: expected top-3 but ranked {[f[0] for f in sorted_features].index(name)+1}"
+                result[name] = f"FLAG: expected top-2 but ranked {[f[0] for f in sorted_features].index(name)+1}"
         else:
-            if name in top3_names:
-                result[name] = f"FLAG: unexpected top-3 ranking (importance={imp:.3f})"
+            if name in top2_names:
+                result[name] = f"FLAG: unexpected top-2 ranking (importance={imp:.3f})"
             else:
                 result[name] = "OK"
 

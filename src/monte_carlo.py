@@ -24,7 +24,7 @@ Output: CDF of remaining life, sensitivity analysis, risk maps.
 
 import numpy as np
 from typing import Dict, List, Tuple
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from concurrent.futures import ProcessPoolExecutor
 
 from config import (
@@ -276,6 +276,9 @@ def run_lhs_sweep(
     params[:, 3] = 30.0 + lhs_raw[:, 3] * 60.0         # K_IC: [30, 90]
     params[:, 4] = 1.0 + lhs_raw[:, 4] * 3.0           # AR: [1.0, 4.0]
 
+    # Stress ratio of the configured pressure cycle, kept as pressure varies
+    R = ops.p_min_MPa / ops.p_max_MPa
+
     # Reduced simulation for sweep
     sim_fast = SimControl(
         n_wall_nodes=30,
@@ -292,9 +295,9 @@ def run_lhs_sweep(
     for i in range(n):
         ops_i = OperatingConditions(
             p_H2_MPa=params[i, 0],
-            p_min_MPa=params[i, 0] * 0.5,
+            p_min_MPa=params[i, 0] * R,
             p_max_MPa=params[i, 0],
-            R_ratio=0.5,
+            R_ratio=R,
             cycles_per_year=ops.cycles_per_year,
             T_K=ops.T_K,
             design_factor_b3112=ops.design_factor_b3112,
@@ -346,3 +349,25 @@ def run_lhs_sweep(
         spearman_correlations=correlations,
         censored=censored,
     )
+
+
+def run_life_grid(geom, mat, h2t, he, pit, ops, sim, n_grid=40, max_years=151.0,
+                  workers=1):
+    """
+    Physics-solver life on a regular p_H2 [3, 10] MPa x pit depth [0.5, 3.0] mm
+    grid (the LHS ranges), every other input at its default and R that of the
+    configured pressure cycle. Runs stop at max_years, just above the top of
+    the map's colour scale.
+
+    Returns (p_MPa, depth_m, life_years) with life_years[i_depth, j_pressure].
+    """
+    p = np.linspace(3.0, 10.0, n_grid)
+    depth = np.linspace(0.5e-3, 3.0e-3, n_grid)
+    R = ops.p_min_MPa / ops.p_max_MPa
+    sim_grid = replace(sim, max_cycles=int(max_years * ops.cycles_per_year))
+    jobs = [(geom, mat, h2t, he, pit,
+             replace(ops, p_H2_MPa=pj, p_max_MPa=pj, p_min_MPa=pj * R, R_ratio=R),
+             sim_grid, a, pit.aspect_ratio_mean)
+            for a in depth for pj in p]
+    lives = np.array([r[0] for r in _map_samples(jobs, workers)])
+    return p, depth, lives.reshape(n_grid, n_grid)
