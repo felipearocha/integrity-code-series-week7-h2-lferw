@@ -36,7 +36,7 @@ From `python run_all.py`, with the default [ASSUMED] parameters. These are model
 | Aspect ratio c/a | +0.02 |
 | Diffusivity D_L | 0.00 |
 
-The LHS sweep runs to 1,000,000 cycles (2,740 years). 43 of the 2,000 runs (2.2%) reach that cap without failing. They tie at the cap in the Spearman ranks, above every failure, and are left out of the surrogate. Another 52 runs (2.6%) fracture at the first cycle (life 0); the surrogate is trained and tested with them. On the held-out ones it predicts between -16 and +0.2 years, so a value at or below zero means immediate fracture.
+The LHS sweep runs to 1,000,000 cycles (2,740 years). 43 of the 2,000 runs (2.2%) reach that cap without failing. They tie at the cap in the Spearman ranks, above every failure, and are left out of the surrogate. Another 52 runs (2.6%) fracture at the first cycle (life 0); the surrogate is trained and tested with them. On the held-out ones it predicts between -16 and +0.2 years. The sign alone does not identify them: 3 held-out runs with a positive life are also predicted at or below zero.
 
 Pressure dominates through the stress. Diffusivity has no influence: the wall reaches its steady hydrogen profile within days, while crack growth takes decades.
 
