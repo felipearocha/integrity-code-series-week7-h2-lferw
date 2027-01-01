@@ -25,20 +25,21 @@ from ha_fcg import newman_raju_simplified, degraded_toughness, ha_fcg_rate
 
 def integrate(cfg, diff, h=1, rate=None):
     """
-    Base-case life with h cycles per step. rate(dK, C_H) -> m/cycle replaces the
+    Base-case life with h cycles per step. rate(dK) -> m/cycle replaces the
     package crack growth law when given. Returns a dict; 'cycles' is the
     interpolated failure cycle and 'first_step' the first step that meets the
     criterion (equal to LifeResult.failure_cycle when h = 1).
     """
     geom, mat, he = cfg["geom"], cfg["mat"], cfg["h2_embrittlement"]
     pit, ops, sim = cfg["pit"], cfg["ops"], cfg["sim"]
-    if rate is None:
-        def rate(dK, C_H):
-            return ha_fcg_rate(dK, C_H, mat, he)
-
     a = min(pit_depth_after_ng_service(pit), 0.8 * geom.wall_thickness_m)
     s_max = hoop_stress(geom, ops.p_max_MPa)
     ds = s_max - hoop_stress(geom, ops.p_min_MPa)
+    if rate is None:
+        R = 1.0 - ds / s_max
+
+        def rate(dK):
+            return ha_fcg_rate(dK, ops.p_H2_MPa, R)
     spc = 365.25 * 24 * 3600 / ops.cycles_per_year
     t_end = diff.t_grid[-1]
     cracked = False
@@ -66,12 +67,12 @@ def integrate(cfg, diff, h=1, rate=None):
                         "a": a, "dK": dK, "history": history}
         previous = (n, margins)
         if dK >= degraded_threshold(mat.K_th_air_seam_MPa_sqrtm, C_H, he):
-            a += h * rate(dK, C_H)
+            a += h * rate(dK)
     return {"cycles": None, "first_step": None, "mode": "no_failure",
             "a": a, "dK": dK, "history": history}
 
 
-def study(cfg, diff, steps=(1600, 800, 400, 200, 100)):
+def study(cfg, diff, steps=(160, 80, 40, 20, 10, 5)):
     """Rows of (h, cycles, observed order, Richardson error estimate)."""
     N = [integrate(cfg, diff, h)["cycles"] for h in steps]
     rows = []
