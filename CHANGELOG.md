@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+The Fixed entries and the Changed entry about Limitations quote results computed with the earlier crack growth law. Current results are in the first entry below.
+
+### Changed
+- **Crack growth law replaced.** The assumed single-slope law (3e-12 dK^3 times a hydrogen factor) is now the pressure-dependent design curve of San Marchi et al. 2024 (PVP2024-122529, Table 2), an upper bound. `C_paris_air`, `m_paris_air`, `alpha_H`, `beta_H`, `max_enhancement` and `hydrogen_enhancement_factor` are removed; `ha_fcg_rate` now takes (dK, p_H2, R). Default-case life 101,801 -> 25,351 cycles (279 -> 69 yr). Monte Carlo P5/P50/P95 47/189/431 -> 1.4/25/259 yr; below 10 yr 0.8% -> 28.4%. Spearman: p_H2 -0.86 -> -0.81, pit depth -0.46 -> -0.54, K_IC +0.11 -> +0.05. Surrogate R^2 0.994 -> 0.993, MAE 15.0 -> 14.8 yr. FAD exit about 60,000 -> 22,614 cycles. MAOP unchanged (2.42 MPa). All figures regenerated.
+- Results outside the printed limits of the curve (p_H2, K_max, tensile strength) are flagged; the `p_H2_MPa` upper bound in `cybersecurity.py` is 20.0 -> 20.7.
+- `run_all.py --workers N` (default: all cores).
+- Limitations now state: aspect ratio has no effect below c/a 5.6; hydrogen at the tip comes from the uncracked wall (82,545 instead of 101,801 cycles if the tip sees C0); 299 of 2,000 LHS runs exceed SMYS
+- The a_th criterion is described as the threshold crack depth, not the El Haddad intrinsic size
+- `F` and `H_f` are tagged `[ASSUMED]`: the cited B31.12 table could not be verified
+- Oriani attribution removed: the model has no trapping
+- News items that could not be verified removed from the README
+
 ### Fixed
 - Surrogate training dropped the 52 of 2,000 LHS runs that fracture at the first cycle (life 0 yr) as if they were errors. They are now kept. Held-out set 381 -> 392 runs, R^2 0.993 -> 0.994, MAE 19.0 -> 15.0 yr. Parity and iso-risk figures regenerated; the parity axis now shows predictions below zero.
 - LHS censoring: the sweep stopped at 100,000 cycles (274 yr), below the 279 yr default case, so 723 of 2,000 runs (154 of the 390 held-out runs) sat at the cap and Spearman rho and the surrogate were fitted to the capped value. The cap is now 1,000,000 cycles (2,740 yr): 43 runs (2.2%) censored. Censored runs are flagged and left out of the surrogate. Spearman rho: p_H2 -0.832 -> -0.855, pit depth -0.431 -> -0.460, K_IC +0.117 -> +0.109, c/a +0.026 -> +0.025, D_L +0.001 -> +0.004. Surrogate R^2 0.997 -> 0.993, MAE 3.5 -> 19.0 yr (lives now span 0 to 2,740 yr). Tornado, parity and iso-risk figures regenerated.
@@ -18,13 +30,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - FAD curve relabelled API 579-1 Level 2: the formula is that curve, not the BS 7910 Option 1 curve it was labelled as.
 - All figures regenerated at the documented sample counts. The published Monte Carlo figure was a 200-sample run: P50 112 -> 189 yr, fraction below 10 yr 15% -> 0.8%.
 
-### Changed
-- Limitations now state: aspect ratio has no effect below c/a 5.6; hydrogen at the tip comes from the uncracked wall (82,545 instead of 101,801 cycles if the tip sees C0); 299 of 2,000 LHS runs exceed SMYS
-- The a_th criterion is described as the threshold crack depth, not the El Haddad intrinsic size
-- `F` and `H_f` are tagged `[ASSUMED]`: the cited B31.12 table could not be verified
-- Oriani attribution removed: the model has no trapping
-- News items that could not be verified removed from the README
-
 ### Docs
 - docs: insert real Zenodo DOIs (concept 10.5281/zenodo.20172481, version 10.5281/zenodo.20172482)
 
@@ -34,9 +39,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - ci: Dependabot keeps pip floors unless required and groups github-actions updates
 
 ### Added
-- `validation/`: comparison of the crack growth law with the NIST X52 fits (Amaro et al. 2018) and the pressure-dependent design curve (San Marchi et al. 2024) at R = 0.5. The law does not agree: model/published 0.04 to 2.4 against the design curve at 7 MPa and 0.23 to 4.8 against the X52 Vintage fit at 5.51 MPa, dK 5 to 20. Default-case life with the law replaced: 25,351 cycles (design curve) and 136,436 (Vintage fit) against 101,801. No parameter changed.
-- Step-size convergence of the default-case life: observed order 1.0, Richardson limit 101,799.9 cycles.
-- One test for the comparison (193 -> 194).
+- `validation/`: comparison of the design curve with the NIST X52 fits (Amaro et al. 2018) at 5.51 MPa, R = 0.5: design/NIST 1.9 to 6.6 (Vintage) and 1.1 to 3.8 (New) over dK 5 to 20.
+- Step-size convergence of the default-case life: observed order 0.98, Richardson limit 25,347.2 cycles.
+- Tests of the design curve, including a hand value and an independent integral of the default-case life (193 -> 196).
 - `run_all.py`: full chain and all figures from one command, with a `--quick` smoke run
 
 ### Removed
